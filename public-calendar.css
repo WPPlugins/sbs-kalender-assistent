@@ -1,0 +1,35 @@
+.sbs-kalender .sbs-cal-slots { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sbs-kalender .sbs-cal-free, .sbs-kalender .sbs-cal-busy { display: inline-block; border: 1px solid transparent; padding: .45rem .7rem; border-radius: .35rem; }
+.sbs-kalender .sbs-cal-free { background: #def2e3; color: #164722; border-color: #8fb99b; cursor: pointer; }
+.sbs-kalender .sbs-cal-busy { background: #f1e1e1; color: #582828; border-color: #c7a5a5; }
+.sbs-kalender [hidden] { display: none !important; }
+.sbs-kalender .sbs-cal-toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .75rem; }
+.sbs-kalender .sbs-cal-slots { display: block; overflow-x: auto; }
+.sbs-kalender .sbs-cal-grid { display: grid; gap: .25rem; }
+.sbs-kalender .sbs-cal-month { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.sbs-kalender .sbs-cal-week { grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, .8fr); min-width: 36rem; }
+.sbs-kalender .sbs-cal-weekend { display: grid; align-content: start; gap: .25rem; min-width: 0; }
+.sbs-kalender .sbs-cal-month > strong { text-align: center; }
+.sbs-kalender .sbs-cal-cell { display: flex; flex-direction: column; align-items: stretch; gap: .25rem; min-width: 0; border: 1px solid #d4dce2; padding: .3rem; border-radius: .3rem; }
+.sbs-kalender .sbs-cal-month .sbs-cal-cell { text-align: center; min-height: 3.5rem; font-size: clamp(.68rem, 2.4vw, .92rem); }
+.sbs-kalender .sbs-cal-month button.sbs-cal-cell { cursor: pointer; }
+.sbs-kalender .sbs-cal-available { background: #def2e3; color: #164722; }
+.sbs-kalender .sbs-cal-full { background: #f1e1e1; color: #582828; }
+.sbs-kalender .sbs-cal-empty { background: #f4f6f8; color: #465461; }
+.sbs-kalender .sbs-cal-current { border-color: #28639b; }
+.sbs-kalender .sbs-cal-week .sbs-cal-cell { font-size: .85rem; }
+.sbs-kalender .sbs-cal-weekend .sbs-cal-cell { font-size: .78rem; }
+.sbs-kalender .sbs-cal-weekend :is(button, span) { font-size: inherit; }
+.sbs-kalender .sbs-cal-day .sbs-cal-cell { flex-direction: row; flex-wrap: wrap; }
+.sbs-kalender .sbs-cal-day .sbs-cal-cell > strong { flex-basis: 100%; }
+.sbs-kalender .sbs-cal-grid::before, .sbs-kalender .sbs-cal-grid::after { content: none !important; display: none !important; }
+.sbs-kalender { padding: clamp(.6rem, 2vw, 1.2rem); border: 1px solid #d4dce2; border-radius: .75rem; }
+.sbs-kalender .sbs-cal-filters { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: .75rem; }
+.sbs-kalender .sbs-cal-filters label, .sbs-kalender .sbs-cal-toolbar label { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; }
+.sbs-kalender .sbs-cal-filters input, .sbs-kalender .sbs-cal-filters select, .sbs-kalender .sbs-cal-toolbar select { width: auto; min-width: 8rem; }
+.sbs-kalender .sbs-cal-toolbar { align-items: end; }
+.sbs-kalender .sbs-cal-toolbar button { min-width: 2.4rem; min-height: 2.4rem; padding: .35rem .6rem; background: #edf3f8; border: 1px solid #c5d3df; color: #163d61; border-radius: .4rem; cursor: pointer; }
+.sbs-kalender .sbs-cal-toolbar button:disabled { opacity: .5; cursor: default; }
+.sbs-kalender .sbs-cal-period { align-self: center; color: #163d61; }
+.sbs-kalender .sbs-cal-month > strong { margin: 0; color: #304f6c; }
+.sbs-kalender .sbs-cal-month .sbs-cal-cell { justify-content: center; align-items: center; line-height: 1.3; }
