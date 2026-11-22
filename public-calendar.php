@@ -72,8 +72,13 @@ final class SBSKAAS_Public {
         $choice = SBSKAAS_Kalender::public_choice($start, $duration, $department, $employee);
         if ($choice) {
             $choice['offer'] = $offer;
-            $status = SBSKAAS_Kalender::book($choice, $name, $reason, $type, $contact);
+            $status = SBSKAAS_Kalender::book($choice, $name, $reason, $type, $contact, [
+                'opt_in'=>$request->get_param('reminder_opt_in') === true,
+                'email'=>sanitize_text_field($request->get_param('reminder_email') ?? ''),
+                'hours'=>$request->get_param('reminder_hours') ?? SBSKAAS_Reminders::hours(),
+            ]);
             if ($status === 'ok') return ['message'=>SBSKAAS_Kalender::confirmation($type, SBSKAAS_Kalender::label($start))];
+            if ($status === 'reminder_invalid') return new WP_Error('calendar_reminder', 'Bitte prüfen Sie die E-Mail-Adresse für Ihre Erinnerung. Der Erinnerungszeitpunkt muss noch in der Zukunft liegen. Sie können auch ohne Erinnerung buchen.', ['status'=>400]);
             if ($status === 'limited') return new WP_Error('calendar_limit', SBSKAAS_Kalender::BOOKING_LIMIT_MESSAGE, ['status'=>429]);
             if ($status === 'retry') return new WP_Error('calendar_retry', 'Buchung derzeit nicht möglich. Bitte versuchen Sie es erneut.', ['status'=>503]);
         }
@@ -81,13 +86,13 @@ final class SBSKAAS_Public {
     }
 
     static function shortcode() {
-        wp_enqueue_script('sbs-kalender-assistent-public', plugin_dir_url(__FILE__) . 'public-calendar.js', [], '0.2.18', true);
-        wp_enqueue_style('sbs-kalender-assistent-public', plugin_dir_url(__FILE__) . 'public-calendar.css', [], '0.2.18');
+        wp_enqueue_script('sbs-kalender-assistent-public', plugin_dir_url(__FILE__) . 'public-calendar.js', [], '1.0.3', true);
+        wp_enqueue_style('sbs-kalender-assistent-public', plugin_dir_url(__FILE__) . 'public-calendar.css', [], '1.0.3');
         $today = new DateTimeImmutable('today', wp_timezone());
         $privacy = get_privacy_policy_url();
         ob_start();
         ?>
-        <section class="sbs-kalender" data-calendar-source="standalone" aria-label="SBS Kalender Assistent"
+        <section class="sbs-kalender" data-calendar-source="standalone" data-reminder-hours="<?php echo esc_attr(SBSKAAS_Reminders::hours()); ?>" data-onsite-fixed="<?php echo SBSKAAS_Kalender::onsite_location() ? '1' : '0'; ?>" aria-label="SBS Kalender Assistent"
             data-slots="<?php echo esc_url(rest_url(self::ROUTE . '/slots')); ?>"
             data-book="<?php echo esc_url(rest_url(self::ROUTE . '/book')); ?>">
             <div class="sbs-cal-filters"><label>Datum <input class="sbs-cal-date" type="date" value="<?php echo esc_attr($today->format('Y-m-d')); ?>"
@@ -121,18 +126,25 @@ final class SBSKAAS_Public {
                     <p>Informationen zur Verarbeitung Ihrer Angaben finden Sie in der <a href="<?php echo esc_url($privacy); ?>">Datenschutzerklärung</a>.</p>
                     <p><label>Name <input name="visitor" autocomplete="name" required minlength="2" maxlength="120"></label></p>
                     <p><label>Termingrund <select name="reason" required><option value="">Bitte auswählen</option>
-                    <?php foreach (SBSKAAS_Kalender::REASONS as $reason) : ?>
+                    <?php foreach (SBSKAAS_Kalender::reasons() as $reason) : ?>
                         <option><?php echo esc_html($reason); ?></option>
                     <?php endforeach; ?>
                     </select></label></p>
                     <p><label>Terminart <select name="appointment_type" required><option value="">Bitte auswählen</option>
-                    <?php foreach (SBSKAAS_Kalender::TYPES as $type=>$label) : ?>
+                    <?php foreach (SBSKAAS_Kalender::appointment_types() as $type=>$label) : ?>
                         <option value="<?php echo esc_attr($type); ?>"><?php echo esc_html($label); ?></option>
                     <?php endforeach; ?>
                     </select></label></p>
                     <p class="sbs-cal-contact" hidden><label><span></span> <input name="contact" disabled maxlength="190"></label></p>
                     <p class="sbs-cal-whatsapp-consent" hidden><label><input type="checkbox" name="whatsapp_consent" disabled> Ich stimme der Kontaktaufnahme über WhatsApp ausschließlich für diesen Termin zu.</label></p>
-                    <p class="sbs-cal-onsite" hidden>Wir rufen Sie zurück, um Ort und Details persönlich zu vereinbaren.</p>
+                    <p class="sbs-cal-onsite" hidden><?php
+                        echo nl2br(esc_html(SBSKAAS_Kalender::onsite_location()
+                            ? 'Standort: ' . SBSKAAS_Kalender::onsite_location()
+                            : 'Wir rufen Sie zurück, um Ort und Details persönlich zu vereinbaren.'));
+                    ?></p>
+                    <p class="sbs-cal-reminder-choice"><label><input type="checkbox" name="reminder_opt_in"> <?php echo esc_html(SBSKAAS_Reminders::label()); ?></label></p>
+                    <p class="sbs-cal-reminder-email" hidden><label>E-Mail-Adresse für die Erinnerung <input type="email" name="reminder_email" autocomplete="email" maxlength="190" disabled></label></p>
+                    <p class="sbs-cal-reminder-unavailable" hidden>Für diese kurzfristige Buchung ist der Erinnerungszeitpunkt bereits verstrichen. Sie können den Termin ohne Erinnerung buchen.</p>
                     <button type="submit">Termin verbindlich buchen</button>
                     <button type="button" class="sbs-cal-cancel">Abbrechen</button>
                 </form>

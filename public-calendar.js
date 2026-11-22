@@ -24,6 +24,21 @@
         const today = root.querySelector('.sbs-cal-today');
         let selected, refreshId = 0, booking = false;
 
+        function updateReminder() {
+            const checkbox = form.elements.reminder_opt_in;
+            const email = form.elements.reminder_email;
+            const available = selected && selected.start * 1000 > Date.now() + Number(root.dataset.reminderHours) * 3600000;
+            checkbox.disabled = !available;
+            if (!available) checkbox.checked = false;
+            form.querySelector('.sbs-cal-reminder-choice').hidden = !available;
+            form.querySelector('.sbs-cal-reminder-unavailable').hidden = !selected || Boolean(available);
+            const requested = Boolean(available && checkbox.checked);
+            email.disabled = !requested;
+            email.required = requested;
+            form.querySelector('.sbs-cal-reminder-email').hidden = !requested;
+            if (!requested) email.value = '';
+        }
+
         function updateContact() {
             const type = form.elements.appointment_type.value;
             const whatsapp = type === 'wa_voice' || type === 'wa_video';
@@ -41,7 +56,8 @@
             contact.autocomplete = contact.type;
             field.querySelector('span').textContent = type === 'video' ? 'E-Mail-Adresse' : whatsapp ? 'WhatsApp-Nummer mit Ländervorwahl' : 'Telefonnummer';
             form.querySelector('.sbs-cal-onsite').hidden = type !== 'onsite';
-            form.querySelector('[type="submit"]').textContent = type === 'onsite' ? 'Vor-Ort-Termin anfragen' : 'Termin verbindlich buchen';
+            updateReminder();
+            form.querySelector('[type="submit"]').textContent = type === 'onsite' && root.dataset.onsiteFixed !== '1' ? 'Vor-Ort-Termin anfragen' : 'Termin verbindlich buchen';
         }
 
         function clearSelection() {
@@ -77,6 +93,7 @@
             const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
             const offer = hex.replace(/^(........)(....)(....)(....)(............)$/, '$1-$2-$3-$4-$5');
             selected = {start: slot.start, duration: length, offer, department: department.value, employee: employee.value};
+            updateContact();
             form.querySelector('.sbs-cal-selected').textContent = label;
             form.hidden = false;
             form.elements.visitor.focus();
@@ -227,6 +244,12 @@
             refresh();
         });
         if (form) {
+            form.elements.reminder_opt_in.addEventListener('change', () => {
+                updateReminder();
+                if (form.elements.reminder_opt_in.checked && form.elements.appointment_type.value === 'video') {
+                    form.elements.reminder_email.value = form.elements.contact.value;
+                }
+            });
             form.elements.appointment_type.addEventListener('change', () => {
                 form.elements.contact.value = '';
                 form.elements.whatsapp_consent.checked = false;
@@ -238,7 +261,7 @@
                 if (!selected || booking) return;
                 booking = true;
                 const controls = [date, duration, department, employee, view, today, ...form.elements];
-                const body = {...selected, name: form.elements.visitor.value, reason: form.elements.reason.value, appointment_type: form.elements.appointment_type.value, contact: form.elements.contact.value, whatsapp_consent: form.elements.whatsapp_consent.checked};
+                const body = {...selected, name: form.elements.visitor.value, reason: form.elements.reason.value, appointment_type: form.elements.appointment_type.value, contact: form.elements.contact.value, whatsapp_consent: form.elements.whatsapp_consent.checked, reminder_opt_in: form.elements.reminder_opt_in.checked, reminder_email: form.elements.reminder_email.value, reminder_hours: Number(root.dataset.reminderHours)};
                 controls.forEach(control => { control.disabled = true; });
                 try {
                     const response = await fetch(root.dataset.book, {
