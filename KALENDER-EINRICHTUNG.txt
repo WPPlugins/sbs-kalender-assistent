@@ -1,0 +1,44 @@
+SBS Kalender Assistent 1.1.4 – WordPress.org-Ausgabe
+
+1. Plugin installieren und aktivieren. Vor einem Update Dateien und Datenbank sichern.
+2. Unter Einstellungen > Datenschutz eine veröffentlichte Datenschutzerklärung auswählen.
+3. Unter SBS Kalender Mitarbeiter, Geschäftszeiten und buchbare Zeitfenster festlegen.
+   Bei kompatiblem Business Assistant: Business Assistant > Terminkalender.
+4. Land und Region für Feiertage wählen. Datenbestand: 2026–2040.
+   Gemeindeabhängige Ausnahmen und Betriebsurlaub als zusätzliche Schließtage eintragen.
+   Feiertage werden im Frontend gekennzeichnet und bei der Buchung gesperrt.
+5. Bei vorhandenem Team Assistant die Mitarbeiter den WordPress-Benutzern zuordnen.
+   Genehmigter Urlaub und gemeldeter Krankenstand sperren die Verfügbarkeit.
+6. Terminarten, Kategorien, Dauer, Standort und freiwillige Erinnerung einstellen.
+7. Shortcode [sbskaas_calendar] in eine Seite einsetzen.
+8. Eine Testbuchung durchführen und Mitarbeiter-E-Mail sowie eine ausdrücklich
+   gewünschte Erinnerung prüfen. E-Mail-Versand: WordPress wp_mail().
+   Für zeitnahe Erinnerungen sollte ein Server-Cron WP-Cron regelmäßig aufrufen.
+
+SPRACHEN
+Die Sprache richtet sich nach der WordPress-Website bzw. Benutzersprache.
+Englischer Quelltext; Deutsch de_DE und Deutsch (Sie) de_DE_formal sind enthalten.
+Die deutschen Sprachdateien verwenden beide die Sie-Anrede.
+Dateien liegen bereits im Ordner languages; kein zusätzlicher Upload erforderlich.
+Individuelle Kategorien, Namen und Adressen werden nicht automatisch übersetzt.
+Die Namen von Feiertagen und Regionen stammen aus dem lokalen Datenbestand.
+Die WordPress.org-Pluginbeschreibung wird unabhängig auf translate.wordpress.org
+übersetzt. Eine lokale MO-Datei übersetzt diese Verzeichnisseite nicht.
+
+GOOGLE
+Google befindet sich noch in Prüfung. Diese öffentliche Ausgabe kann keine
+Google-Verbindung herstellen oder Google-Kalender synchronisieren.
+Die bisherige Google-Testversion auf der Prüf-/Testseite behalten.
+Bei Installation über eine frühere private Google-Testversion werden Mitarbeiter
+mit gespeicherter Testverbindung vorsorglich für neue Buchungen gesperrt.
+Im Dashboard kann der Administrator die lokale Testverbindung entfernen, um ohne
+Google-Abgleich weiterzuarbeiten. Bestehende Google-Einträge bleiben bestehen;
+die App-Berechtigung gegebenenfalls im Google-Konto separat widerrufen.
+
+VERÖFFENTLICHUNG MIT SVN / SNAIL
+ZIP lokal entpacken; Inhalt von sbs-kalender-assistent nach trunk übernehmen.
+Neue Dateien und languages hinzufügen, entfernte Dateien auch in SVN entfernen.
+Trunk nach tags/1.1.4 kopieren und Änderungen committen.
+Versionsnummer und Stable tag lauten 1.1.4. Keine ZIP-Datei in trunk ablegen.
+Vor dem Commit Plugin Check und Funktionstest auf der Testseite durchführen.
+Tested up to bleibt 7.1: Ein Test mit 7.2-RC3 ist kein Test der finalen Version 7.2.

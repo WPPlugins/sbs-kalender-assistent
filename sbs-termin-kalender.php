@@ -1,13 +1,14 @@
 <?php
 /**
  * Plugin Name: SBS Kalender Assistent
- * Description: Kostenlose Terminbuchung mit Monats-, Wochen- und Tagesansicht für WordPress.
+ * Description: Free appointment booking with month, week and day views, DACH public holidays and optional email reminders.
  * Author: Sturm Business Solutions
  * Author URI: https://sturm-business-solutions.at/
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: sbs-kalender-assistent
- * Version: 1.0.3
+ * Domain Path: /languages
+ * Version: 1.1.4
  * Requires at least: 6.4
  * Requires PHP: 7.4
  */
@@ -16,10 +17,15 @@ require_once __DIR__.'/sbs-staff-access.php';
 SBS_Staff_Access::register('calendar',array('sbs_calendar_view', 'sbs_calendar_manage'),array('sbs_calendar_view'));
 
 final class SBSKAAS_Kalender {
+    static function default_departments() { return ['geschaeftsfuehrung'=>__('Management', 'sbs-kalender-assistent'), 'vertrieb'=>__('Sales', 'sbs-kalender-assistent'), 'kundendienst'=>__('Customer service', 'sbs-kalender-assistent')]; }
+    static function days() { return ['mon'=>__('Monday', 'sbs-kalender-assistent'),'tue'=>__('Tuesday', 'sbs-kalender-assistent'),'wed'=>__('Wednesday', 'sbs-kalender-assistent'),'thu'=>__('Thursday', 'sbs-kalender-assistent'),'fri'=>__('Friday', 'sbs-kalender-assistent'),'sat'=>__('Saturday', 'sbs-kalender-assistent'),'sun'=>__('Sunday', 'sbs-kalender-assistent')]; }
+    static function default_types() { return ['video'=>__('Video call', 'sbs-kalender-assistent'), 'phone'=>__('Telephone', 'sbs-kalender-assistent'), 'onsite'=>__('In person', 'sbs-kalender-assistent'), 'wa_voice'=>__('WhatsApp voice call', 'sbs-kalender-assistent'), 'wa_video'=>__('WhatsApp video call', 'sbs-kalender-assistent')]; }
+    static function default_reasons() { return [__('Initial consultation', 'sbs-kalender-assistent'), __('Consultation', 'sbs-kalender-assistent'), __('Support', 'sbs-kalender-assistent'), __('Other', 'sbs-kalender-assistent')]; }
+
     const DEPARTMENTS = ['geschaeftsfuehrung'=>'Geschäftsführung', 'vertrieb'=>'Vertrieb', 'kundendienst'=>'Kundendienst'];
 
     static function department_labels() {
-        return (array)get_option('sbskaas_department_labels', self::DEPARTMENTS);
+        return (array)get_option('sbskaas_department_labels', self::default_departments());
     }
 
     static function durations() {
@@ -27,14 +33,14 @@ final class SBSKAAS_Kalender {
     }
 
     static function save_booking_options() {
-        if (!current_user_can('manage_options')) wp_die('Nicht berechtigt.');
+        if (!current_user_can('manage_options')) wp_die(__('Permission denied.', 'sbs-kalender-assistent'));
         check_admin_referer('sbskaas_booking_options');
         $input = sanitize_text_field(wp_unslash($_POST['durations'] ?? ''));
         $minutes = preg_split('/[ ,;]+/', trim($input), -1, PREG_SPLIT_NO_EMPTY);
-        if (!$minutes) wp_die('Bitte geben Sie mindestens eine Termindauer ein.');
+        if (!$minutes) wp_die(__('Please enter at least one appointment duration.', 'sbs-kalender-assistent'));
         foreach ($minutes as $minute) {
             if (!preg_match('/^[1-9][0-9]{0,3}$/D', $minute) || (int)$minute > 1439) {
-                wp_die('Bitte geben Sie ganze Minuten zwischen 1 und 1439 ein.');
+                wp_die(__('Please enter whole minutes between 1 and 1439.', 'sbs-kalender-assistent'));
             }
         }
         $durations = array_values(array_unique(array_map('intval', $minutes)));
@@ -52,7 +58,7 @@ final class SBSKAAS_Kalender {
         $seen = [];
         foreach ($labels as $label) {
             $key = mb_strtolower($label);
-            if ($key === 'alle' || isset($seen[$key])) wp_die('Bitte verwenden Sie eindeutige Abteilungsnamen. „Alle“ ist reserviert.');
+            if (in_array($key, ['alle', 'all'], true) || isset($seen[$key])) wp_die(__('Please use unique department names. “All” and “Alle” are reserved.', 'sbs-kalender-assistent'));
             $seen[$key] = true;
         }
         update_option('sbskaas_durations', $durations, false);
@@ -63,7 +69,7 @@ final class SBSKAAS_Kalender {
 
     static function appointment_options() {
         $defaults = [
-            'types'=>self::TYPES,
+            'types'=>self::default_types(),
             'location_name'=>'',
             'location_address'=>'',
             'location_directions'=>'',
@@ -72,11 +78,11 @@ final class SBSKAAS_Kalender {
     }
 
     static function appointment_types() {
-        return array_intersect_key((array)self::appointment_options()['types'], self::TYPES);
+        return array_intersect_key((array)self::appointment_options()['types'], self::default_types());
     }
 
     static function type_label($type) {
-        return self::appointment_types()[$type] ?? self::TYPES[$type] ?? '';
+        return self::appointment_types()[$type] ?? self::default_types()[$type] ?? '';
     }
 
     static function onsite_location() {
@@ -93,24 +99,24 @@ final class SBSKAAS_Kalender {
         foreach (self::appointment_types() as $label) {
             $choices[] = $number++ . ') ' . $label;
         }
-        return 'Wie möchten Sie den Termin wahrnehmen? ' . implode(', ', $choices) . '.';
+        return __('How would you like to attend the appointment? ', 'sbs-kalender-assistent') . implode(', ', $choices) . '.';
     }
 
     static function save_appointment_options() {
-        if (!current_user_can('manage_options')) wp_die('Nicht berechtigt.');
+        if (!current_user_can('manage_options')) wp_die(__('Permission denied.', 'sbs-kalender-assistent'));
         check_admin_referer('sbskaas_appointment_options');
         $input = map_deep(wp_unslash($_POST['appointment_options'] ?? []), 'sanitize_textarea_field');
-        if (!is_array($input)) wp_die('Bitte prüfen Sie die Termineinstellungen.');
+        if (!is_array($input)) wp_die(__('Please check the appointment settings.', 'sbs-kalender-assistent'));
         $types = [];
-        foreach (self::TYPES as $type=>$default) {
+        foreach (self::default_types() as $type=>$default) {
             if (empty($input['enabled'][$type])) continue;
             $label = sanitize_text_field($input['labels'][$type] ?? $default);
-            if ($label === '' || mb_strlen($label) > 80) wp_die('Bitte geben Sie eine Terminart mit höchstens 80 Zeichen ein.');
+            if ($label === '' || mb_strlen($label) > 80) wp_die(__('Please enter an appointment type with no more than 80 characters.', 'sbs-kalender-assistent'));
             $types[$type] = $label;
         }
-        if (!$types) wp_die('Bitte aktivieren Sie mindestens eine Terminart.');
+        if (!$types) wp_die(__('Please enable at least one appointment type.', 'sbs-kalender-assistent'));
         $normalized = array_map('mb_strtolower', array_values($types));
-        if (count(array_unique($normalized)) !== count($normalized)) wp_die('Bitte verwenden Sie eindeutige Bezeichnungen für die Terminarten.');
+        if (count(array_unique($normalized)) !== count($normalized)) wp_die(__('Please use unique appointment type labels.', 'sbs-kalender-assistent'));
         update_option('sbskaas_appointment_options', [
             'types'=>$types,
             'location_name'=>sanitize_text_field($input['location_name'] ?? ''),
@@ -124,22 +130,22 @@ final class SBSKAAS_Kalender {
     static function appointment_fields() {
         $options = self::appointment_options();
         $enabled = self::appointment_types();
-        echo '<h2>Terminarten und Standort</h2><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        echo '<h2>' . esc_html__('Appointment types and location', 'sbs-kalender-assistent') . '</h2><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         echo '<input type="hidden" name="action" value="sbskaas_appointment_options">';
         wp_nonce_field('sbskaas_appointment_options');
-        echo '<p>Wählen Sie die angebotenen Terminarten. Die Bezeichnungen können Sie an Ihren Betrieb anpassen.</p>';
-        foreach (self::TYPES as $type=>$default) {
+        echo '<p>' . esc_html__('Select the appointment types you offer. You can customize the labels for your business.', 'sbs-kalender-assistent') . '</p>';
+        foreach (self::default_types() as $type=>$default) {
             echo '<p><label><input type="checkbox" name="appointment_options[enabled][' . esc_attr($type) . ']" value="1" '
                 . checked(isset($enabled[$type]), true, false) . '> ' . esc_html($default) . '</label> ';
-            echo '<label>Bezeichnung <input maxlength="80" name="appointment_options[labels][' . esc_attr($type) . ']" value="'
+            echo '<label>' . esc_html__('Label', 'sbs-kalender-assistent') . ' <input maxlength="80" name="appointment_options[labels][' . esc_attr($type) . ']" value="'
                 . esc_attr($enabled[$type] ?? $default) . '"></label></p>';
         }
-        echo '<h3>Standort für Vor-Ort-Termine</h3>';
-        echo '<p>Mit hinterlegter Adresse werden Vor-Ort-Termine direkt an diesem Standort gebucht. Ohne Adresse wird wie bisher ein Rückruf zur Ortsvereinbarung angefragt.</p>';
-        echo '<p><label>Standortbezeichnung, z. B. Praxis oder Salon<br><input class="regular-text" name="appointment_options[location_name]" value="' . esc_attr($options['location_name']) . '"></label></p>';
-        echo '<p><label>Vollständige Anbieteradresse<br><textarea class="large-text" rows="3" name="appointment_options[location_address]">' . esc_textarea($options['location_address']) . '</textarea></label></p>';
-        echo '<p><label>Anfahrtshinweis (optional)<br><textarea class="large-text" rows="2" name="appointment_options[location_directions]">' . esc_textarea($options['location_directions']) . '</textarea></label></p>';
-        submit_button('Terminarten und Standort speichern');
+        echo '<h3>' . esc_html__('Location for in-person appointments', 'sbs-kalender-assistent') . '</h3>';
+        echo '<p>' . esc_html__('With a provider address, in-person appointments are booked at this location. Without an address, a callback is requested to arrange the location.', 'sbs-kalender-assistent') . '</p>';
+        echo '<p><label>' . esc_html__('Location name, e.g. practice or salon', 'sbs-kalender-assistent') . '<br><input class="regular-text" name="appointment_options[location_name]" value="' . esc_attr($options['location_name']) . '"></label></p>';
+        echo '<p><label>' . esc_html__('Full provider address', 'sbs-kalender-assistent') . '<br><textarea class="large-text" rows="3" name="appointment_options[location_address]">' . esc_textarea($options['location_address']) . '</textarea></label></p>';
+        echo '<p><label>' . esc_html__('Directions (optional)', 'sbs-kalender-assistent') . '<br><textarea class="large-text" rows="2" name="appointment_options[location_directions]">' . esc_textarea($options['location_directions']) . '</textarea></label></p>';
+        submit_button(__('Save appointment types and location', 'sbs-kalender-assistent'));
         echo '</form>';
     }
 
@@ -229,10 +235,10 @@ final class SBSKAAS_Kalender {
     static function upgrade() {
         if (get_option('sbskaas_schema') !== '5') self::install();
         else self::schedule_cleanup();
-        wp_add_privacy_policy_content('SBS Kalender Assistent',
-            '<p>Die Online-Terminbuchung verarbeitet den angegebenen Namen, Terminzeit, Dauer, Terminkategorie, Terminart, je nach Terminart E-Mail-Adresse, Telefonnummer oder WhatsApp-Nummer und die Zuordnung zum zuständigen Mitarbeiter. Die Angaben werden in dieser WordPress-Installation gespeichert. Bei Auswahl eines WhatsApp-Anrufs wird die ausdrückliche Zustimmung zur Kontaktaufnahme über WhatsApp für den gewählten Termin erfasst. Bei einer Buchung im Chat werden die Buchungsschritte lokal verarbeitet. Buchungen und Termingründe sind im Administrationsbereich sichtbar.</p>'
-            . '<p>Nur auf ausdrücklichen Wunsch bei der Buchung wird eine E-Mail-Erinnerung versendet. Dafür werden die angegebene E-Mail-Adresse, der Zeitpunkt der Zustimmung, der gewählte Erinnerungszeitpunkt und der Versandstatus gespeichert. Bei einer Stornierung werden die Erinnerungsadresse und die Zustimmung entfernt. Bereits bestehende Buchungen erhalten keine automatische Erinnerung.</p>'
-            . '<p>Die Kalendereinträge werden beim täglichen Löschlauf gelöscht, sobald seit dem Terminende oder der Stornierung 30 Tage vergangen sind. Bei einer Stornierung werden Name, Terminkategorie und Kontaktdaten bereits unmittelbar aus dem Kalendereintrag entfernt. Ergänzen Sie für Ihre Website die Rechtsgrundlage, Empfänger und gegebenenfalls zusätzliche Datenflüsse.</p>');
+        wp_add_privacy_policy_content(__('SBS Calendar Assistant', 'sbs-kalender-assistent'),
+            '<p>' . esc_html__('Online booking processes the name provided, appointment time, duration, category, type, the email address, telephone number or WhatsApp number depending on the appointment type, and the assigned staff member. This information is stored in this WordPress installation. Selecting a WhatsApp call records explicit consent to contact via WhatsApp for the selected appointment. Chat booking steps are processed locally. Bookings and appointment reasons are visible in the administration area.', 'sbs-kalender-assistent') . '</p>'
+            . '<p>' . esc_html__('An email reminder is sent only if explicitly requested during booking. The email address, consent time, selected reminder time and sending status are stored for this purpose. Cancellation removes the reminder address and consent. Existing bookings are not enrolled automatically.', 'sbs-kalender-assistent') . '</p>'
+            . '<p>' . esc_html__('Calendar records are deleted during the daily cleanup once 30 days have passed since the appointment ended or was cancelled. Cancellation immediately removes the name, appointment category and contact details from the calendar record. Add the legal basis, recipients and any additional data flows applicable to your website.', 'sbs-kalender-assistent') . '</p>');
     }
 
     static function schedule_cleanup() {
@@ -243,6 +249,7 @@ final class SBSKAAS_Kalender {
     static function deactivate() {
         wp_clear_scheduled_hook(self::CLEANUP);
         wp_clear_scheduled_hook(SBSKAAS_Reminders::HOOK);
+        wp_clear_scheduled_hook(SBSKAAS_Google::HOOK);
     }
 
     static function delete_expired_bookings() {
@@ -251,8 +258,8 @@ final class SBSKAAS_Kalender {
         $table = self::table();
         $cutoff = time() - self::RETENTION_DAYS * DAY_IN_SECONDS;
         $wpdb->query($wpdb->prepare(
-            "DELETE FROM %i WHERE (cancelled=0 AND ends<=%d)
-                OR (cancelled=1 AND cancelled_at>0 AND cancelled_at<=%d)",
+            'DELETE FROM %i WHERE (cancelled=0 AND ends<=%d)
+                OR (cancelled=1 AND cancelled_at>0 AND cancelled_at<=%d)',
             $table, $cutoff, $cutoff
         ));
     }
@@ -288,14 +295,15 @@ final class SBSKAAS_Kalender {
         return $date && $date->format('Y-m-d') === $value ? $date : null;
     }
 
-    static function eligible($staff, $start, $settings, $duration = 30) {
+    static function eligible($staff, $start, $settings, $duration = 30, $fresh = false, $exclude_event = '') {
+        if (!SBSKAAS_Availability::allowed($staff,$start,$duration,$fresh,$exclude_event)) return false;
         $person = self::staff()[$staff] ?? [];
         $date = wp_date('Y-m-d', $start);
         $end = $start + $duration * 60;
         if (empty($settings['staff'][$staff]) || empty($person['active']) || $start <= time()
             || wp_date('Y-m-d', $end) !== $date || wp_date('Z', $start) !== wp_date('Z', $end)) return false;
-        if (!empty($person['absence_from']) && !empty($person['absence_to'])
-            && $person['absence_from'] <= $date && $date <= $person['absence_to']) return false;
+        if (!empty($person['absence_from']) && $person['absence_from'] <= $date
+            && (empty($person['absence_to']) || $date <= $person['absence_to'])) return false;
         $day = strtolower((new DateTimeImmutable('@' . $start))->setTimezone(wp_timezone())->format('D'));
         $window = $settings['hours'][$day] ?? [];
         $from = wp_date('H:i', $start);
@@ -311,7 +319,7 @@ final class SBSKAAS_Kalender {
         global $wpdb;
         $table = self::table();
         return $wpdb->get_var($wpdb->prepare(
-            "SELECT id FROM %i WHERE staff=%s AND cancelled=0 AND starts<%d AND ends>%d LIMIT 1",
+            'SELECT id FROM %i WHERE staff=%s AND cancelled=0 AND starts<%d AND ends>%d LIMIT 1',
             $table, $staff, $start + $duration * 60, $start
         ));
     }
@@ -401,7 +409,7 @@ final class SBSKAAS_Kalender {
             $attempt = self::reserve_booking_attempt();
             if ($attempt !== 'ok') return $attempt;
             if ((!empty($choice['department']) && !in_array($choice['department'], (array)(self::staff()[$staff]['departments'] ?? []), true))
-                || !self::eligible($staff, $start, self::settings(), $duration) || self::busy($staff, $start, $duration)) return 'unavailable';
+                || !self::eligible($staff, $start, self::settings(), $duration, true) || self::busy($staff, $start, $duration)) return 'unavailable';
             if ($wpdb->last_error) return 'retry';
             $person = self::staff()[$staff] ?? [];
             $saved = $wpdb->insert($table, array_merge([
@@ -413,27 +421,28 @@ final class SBSKAAS_Kalender {
         }
         if (!$saved) return 'retry';
         self::notify_staff($person['email'] ?? '', $start, $duration, $type);
+        SBSKAAS_Google::booked($choice['offer']);
         return 'ok';
     }
 
     static function notify_staff($email, $start, $duration, $type) {
         if (!is_email($email)) return;
-        $subject = $type === 'onsite' && !self::onsite_location() ? 'Neue Vor-Ort-Terminanfrage' : 'Neue Terminbuchung';
+        $subject = $type === 'onsite' && !self::onsite_location() ? __('New in-person appointment request', 'sbs-kalender-assistent') : __('New appointment booking', 'sbs-kalender-assistent');
         $lines = [
-            $subject . ' im SBS Kalender Assistenten.',
+            $subject . __(' in SBS Calendar Assistant.', 'sbs-kalender-assistent'),
             '',
-            'Zeitpunkt: ' . self::label($start),
-            'Dauer: ' . $duration . ' Minuten',
-            'Terminart: ' . self::type_label($type),
+            __('Date and time: ', 'sbs-kalender-assistent') . self::label($start),
+            __('Duration: ', 'sbs-kalender-assistent') . $duration . __(' minutes', 'sbs-kalender-assistent'),
+            __('Appointment type: ', 'sbs-kalender-assistent') . self::type_label($type),
         ];
-        if ($type === 'onsite') $lines[] = self::onsite_location() ?: 'Bitte rufen Sie zurück, um Ort und Details zu vereinbaren.';
+        if ($type === 'onsite') $lines[] = self::onsite_location() ?: __('Please call back to arrange the location and details.', 'sbs-kalender-assistent');
         $lines[] = '';
-        $lines[] = 'Termindetails im WordPress-Dashboard: ' . self::url();
+        $lines[] = __('Appointment details in the WordPress dashboard: ', 'sbs-kalender-assistent') . self::url();
         wp_mail($email, $subject, implode("\n", $lines));
     }
 
     static function label($start) {
-        return wp_date('l, d.m.Y, H:i', $start) . ' Uhr';
+        return wp_date('l, d.m.Y, H:i', $start);
     }
 
     static function reply($row, $message, $answer) {
@@ -451,41 +460,42 @@ final class SBSKAAS_Kalender {
         $key = 'sbskaas_' . hash('sha256', $row->token);
         $state = get_transient($key);
         $messageLower = mb_strtolower(trim($message));
+        $messageLower = ['cancel'=>'abbrechen', 'no'=>'nein', 'confirm'=>'bestätigen', 'confirm whatsapp'=>'whatsapp bestätigen'][$messageLower] ?? $messageLower;
         if (preg_match('/^Termin buchen #(\d{1,12}) ([1-9][0-9]{0,3})(?: ([a-z0-9_-]+|-) ([a-z0-9_-]+|-))?$/D', $message, $slot)) {
             $choice = self::public_choice((int)$slot[1], (int)$slot[2],
                 ($slot[3] ?? '-') === '-' ? '' : $slot[3], ($slot[4] ?? '-') === '-' ? '' : $slot[4]);
-            if (!$choice) return self::reply($row, $message, 'Dieser Termin ist nicht mehr frei. Bitte wählen Sie einen anderen Termin.');
+            if (!$choice) return self::reply($row, $message, __('This appointment is no longer available. Please choose another appointment.', 'sbs-kalender-assistent'));
             if ($row->dialog_state && get_privacy_policy_url()) {
                 global $wpdb;
                 $updated = $wpdb->update(SBS_BA_Local_Staff::table(), ['dialog_state'=>''], ['id'=>$row->id]);
-                if ($updated === false) return self::reply($row, $message, 'Die Buchung konnte gerade nicht gestartet werden.');
+                if ($updated === false) return self::reply($row, $message, __('The booking could not be started. Please try again.', 'sbs-kalender-assistent'));
             }
             return self::begin($row, $message, $key, $choice);
         }
         if ($state && ($messageLower === 'abbrechen' || ($messageLower === 'nein' && !(isset($state['contact']) && empty($state['reminder_done']))))) {
             delete_transient($key);
-            return self::reply($row, $message, 'Der Buchungsvorgang wurde beendet.');
+            return self::reply($row, $message, __('The booking process has ended.', 'sbs-kalender-assistent'));
         }
         if ($state && isset($state['contact']) && empty($state['reminder_done'])) {
             return self::reply($row, $message, SBSKAAS_Reminders::chat_step($key, $state, $message));
         }
         if ($state && isset($state['contact']) && self::is_whatsapp($state['type']) && $messageLower !== 'whatsapp bestätigen') {
-            return self::reply($row, $message, self::WHATSAPP_PROMPT);
+            return self::reply($row, $message, __('Type “Confirm WhatsApp” to confirm your booking and agree to contact via WhatsApp solely for this appointment. Type “Cancel” to end the booking.', 'sbs-kalender-assistent'));
         }
         if ($state && isset($state['contact']) && $messageLower === (self::is_whatsapp($state['type']) ? 'whatsapp bestätigen' : 'bestätigen')) {
-            if (!get_privacy_policy_url()) return self::reply($row, $message, 'Die Online-Buchung ist derzeit nicht freigeschaltet.');
+            if (!get_privacy_policy_url()) return self::reply($row, $message, __('Online booking is currently unavailable.', 'sbs-kalender-assistent'));
             $status = self::book($state['choice'], $state['name'], $state['reason'], $state['type'], $state['contact'], $state['reminder'] ?? []);
             if ($status === 'reminder_invalid') {
                 $state['reminder'] = [];
                 set_transient($key, $state, 15 * MINUTE_IN_SECONDS);
-                return self::reply($row, $message, 'Der Erinnerungszeitpunkt ist inzwischen verstrichen. Sie können den Termin ohne Erinnerung buchen. ' . self::confirmation_prompt($state));
+                return self::reply($row, $message, __('The reminder time has passed. You can book the appointment without a reminder. ', 'sbs-kalender-assistent') . self::confirmation_prompt($state));
             }
-            if ($status === 'limited') return self::reply($row, $message, self::BOOKING_LIMIT_MESSAGE);
-            if ($status === 'retry') return self::reply($row, $message, 'Der Kalender konnte die Buchung gerade nicht prüfen. Bitte versuchen Sie es erneut mit „Bestätigen“.');
+            if ($status === 'limited') return self::reply($row, $message, __('You have already made three booking attempts in the last hour. Please try again later.', 'sbs-kalender-assistent'));
+            if ($status === 'retry') return self::reply($row, $message, __('The calendar could not check the booking. Please try again with “Confirm”.', 'sbs-kalender-assistent'));
             delete_transient($key);
             return self::reply($row, $message, $status === 'ok'
                 ? self::confirmation($state['type'], self::label($state['choice']['start']))
-                : 'Dieser Termin ist inzwischen nicht mehr verfügbar. Schreiben Sie „Termin buchen“, um neue Zeiten zu sehen.');
+                : __('This appointment is no longer available. Type “Book appointment” to see new times.', 'sbs-kalender-assistent'));
         }
         if ($state && isset($state['name']) && !isset($state['reason'])) {
             $reason = self::reason($message);
@@ -517,15 +527,15 @@ final class SBSKAAS_Kalender {
             return self::begin($row, $message, $key, $state['choices'][(int)$message - 1]);
         }
 
-        $intent = preg_match('/\b(?:termin\s+(?:buchen|vereinbaren|ausmachen|reservieren|machen)|(?:möchte|brauche|suche|will|gerne)\b.{0,40}\b(?:einen\s+)?termin|freie\s+termine)\b/ui', $message);
+        $intent = preg_match('/\b(?:(?:book|schedule)\s+(?:an?\s+)?appointment|available\s+appointments|termin\s+(?:buchen|vereinbaren|ausmachen|reservieren|machen)|(?:möchte|brauche|suche|will|gerne)\b.{0,40}\b(?:einen\s+)?termin|freie\s+termine)\b/ui', $message);
         $hasDate = preg_match('/\b\d{1,2}\.\d{1,2}\.\d{4}\b|\b\d{4}-\d{2}-\d{2}\b/u', $message, $matches);
         $durations = self::durations();
         $duration = $state['duration'] ?? $durations[0];
         if (!in_array($duration, $durations, true)) $duration = $durations[0];
-        $hasDuration = preg_match('/\b([1-9][0-9]{0,3})\s*min(?:uten)?\b|\b(?:eine|1)\s+stunde\b/ui', $message, $length);
+        $hasDuration = preg_match('/\b([1-9][0-9]{0,3})\s*min(?:uten|utes)?\b|\b(?:eine|one|1)\s+(?:stunde|hour)\b/ui', $message, $length);
         if ($hasDuration) $duration = !empty($length[1]) ? (int)$length[1] : 60;
         $department = $state['department'] ?? '';
-        $departmentMessage = preg_match('/^Abteilung:\s*(.+)$/iu', trim($message), $departmentMatch);
+        $departmentMessage = preg_match('/^(?:Abteilung|Department):\s*(.+)$/iu', trim($message), $departmentMatch);
         if ($departmentMessage) $department = '';
         if ($intent || $departmentMessage) {
             foreach (self::department_labels() as $id=>$label) {
@@ -535,26 +545,27 @@ final class SBSKAAS_Kalender {
                 }
             }
         }
-        if ($departmentMessage && $department === '' && mb_strtolower(trim($departmentMatch[1])) !== 'alle') {
-            return self::reply($row, $message, 'Verfügbare Abteilungen: ' . implode(', ', self::department_labels()) . '. Mit „Abteilung: Alle“ suchen Sie ohne Abteilungsfilter.');
+        if ($departmentMessage && $department === '' && mb_strtolower(trim($departmentMatch[1])) !== 'alle' && mb_strtolower(trim($departmentMatch[1])) !== 'all') {
+            return self::reply($row, $message, __('Available departments: ', 'sbs-kalender-assistent') . implode(', ', self::department_labels()) . __('. Type “Department: All” to search without a department filter.', 'sbs-kalender-assistent'));
         }
         $departmentHint = '';
         foreach (self::booking_staff() as $person) {
             if (!empty($person['departments'])) {
-                $departmentHint = "\nSchreiben Sie „Abteilung:“ und den gewünschten Namen. Zur Auswahl: " . implode(", ", self::department_labels()) . ". Mit „Abteilung: Alle“ suchen Sie wieder in allen Abteilungen.";
+                $departmentHint = __('
+Type “Department:” followed by the desired name. Choices: ', 'sbs-kalender-assistent') . implode(", ", self::department_labels()) . __('. Type “Department: All” to search all departments again.', 'sbs-kalender-assistent');
                 break;
             }
         }
         if (!$intent && !$departmentMessage && !($state && ($hasDate || $hasDuration))) {
             if (!$state) return $result;
-            if (isset($state['reason'])) $hint = 'Bitte schreiben Sie „Bestätigen“ oder „Abbrechen“.';
-            elseif (isset($state['choice'])) $hint = 'Bitte schreiben Sie „Name: Ihr Name“ oder „Abbrechen“.';
-            elseif (isset($state['choices'])) $hint = 'Bitte wählen Sie die Nummer eines angebotenen Termins, nennen Sie ein anderes Datum oder schreiben Sie „Abbrechen“.';
-            else $hint = 'Bitte nennen Sie ein Datum im Format TT.MM.JJJJ oder schreiben Sie „Abbrechen“.';
+            if (isset($state['reason'])) $hint = __('Please type “Confirm” or “Cancel”.', 'sbs-kalender-assistent');
+            elseif (isset($state['choice'])) $hint = __('Please type “Name: Your name” or “Cancel”.', 'sbs-kalender-assistent');
+            elseif (isset($state['choices'])) $hint = __('Please select an offered appointment number, enter another date or type “Cancel”.', 'sbs-kalender-assistent');
+            else $hint = __('Please enter a date in DD.MM.YYYY format or type “Cancel”.', 'sbs-kalender-assistent');
             return self::reply($row, $message, $hint);
         }
         if (!in_array($duration, $durations, true)) {
-            return self::reply($row, $message, 'Bitte wählen Sie eine angebotene Dauer in Minuten: ' . implode(', ', $durations) . '.');
+            return self::reply($row, $message, __('Please choose an offered duration in minutes: ', 'sbs-kalender-assistent') . implode(', ', $durations) . '.');
         }
         $today = new DateTimeImmutable('today', wp_timezone());
         $first = !$hasDate && !$intent && ($hasDuration || $departmentMessage) && !empty($state['date']) ? self::date($state['date']) : $today;
@@ -567,22 +578,22 @@ final class SBSKAAS_Kalender {
             }
             $first = self::date($input);
             $days = 1;
-        } elseif (preg_match('/\bübermorgen\b/ui', $message)) {
+        } elseif (preg_match('/\b(?:übermorgen|day after tomorrow)\b/ui', $message)) {
             $first = $today->modify('+2 days');
             $days = 1;
-        } elseif (preg_match('/\bmorgen\b/ui', $message)) {
+        } elseif (preg_match('/\b(?:morgen|tomorrow)\b/ui', $message)) {
             $first = $today->modify('+1 day');
             $days = 1;
-        } elseif (preg_match('/\bnächste[nr]?\s+woche\b/ui', $message)) {
+        } elseif (preg_match('/\b(?:nächste[nr]?\s+woche|next week)\b/ui', $message)) {
             $first = $today->modify('next monday');
             $days = 7;
-        } elseif (preg_match('/\b(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)\b|\d{1,2}\.\s*\d{1,2}\./ui', $message)) {
+        } elseif (preg_match('/\b(?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b|\d{1,2}\.\s*\d{1,2}\./ui', $message)) {
             set_transient($key, ['awaiting_date'=>true, 'duration'=>$duration, 'department'=>$department], 15 * MINUTE_IN_SECONDS);
-            return self::reply($row, $message, 'Bitte nennen Sie das gewünschte Datum mit Jahr, zum Beispiel im Format TT.MM.JJJJ.');
+            return self::reply($row, $message, __('Please enter the desired date including the year, for example in DD.MM.YYYY format.', 'sbs-kalender-assistent'));
         }
         if (!$first || $first < $today || $first > $today->modify('+365 days')) {
             set_transient($key, ['awaiting_date'=>true, 'duration'=>$duration, 'department'=>$department], 15 * MINUTE_IN_SECONDS);
-            return self::reply($row, $message, 'Bitte nennen Sie ein gültiges Datum innerhalb der nächsten 365 Tage im Format TT.MM.JJJJ.');
+            return self::reply($row, $message, __('Please enter a valid date within the next 365 days in DD.MM.YYYY format.', 'sbs-kalender-assistent'));
         }
         $clockFilter = '';
         $fromTime = false;
@@ -593,23 +604,26 @@ final class SBSKAAS_Kalender {
         $choices = self::choices($first, $days, $settings, $clockFilter, $fromTime, $duration, false, $department);
         if (!$choices) {
             set_transient($key, ['awaiting_date'=>true, 'duration'=>$duration, 'department'=>$department], 15 * MINUTE_IN_SECONDS);
-            return self::reply($row, $message, 'Für diesen Zeitraum sind keine Termine frei. Bitte nennen Sie ein anderes Datum im Format TT.MM.JJJJ.' . $departmentHint);
+            return self::reply($row, $message, __('No appointments are available during this period. Please enter another date in DD.MM.YYYY format.', 'sbs-kalender-assistent') . $departmentHint);
         }
         set_transient($key, ['choices'=>$choices, 'duration'=>$duration, 'date'=>$first->format('Y-m-d'), 'days'=>$days, 'department'=>$department], 15 * MINUTE_IN_SECONDS);
         $lines = [];
         foreach ($choices as $index=>$choice) $lines[] = ($index + 1) . ') ' . self::label($choice['start']);
-        return self::reply($row, $message, "Diese Termine sind frei (je $duration Minuten):\n" . implode("\n", $lines) . "\nBitte antworten Sie mit der Nummer des gewünschten Termins. Verfügbare Dauer in Minuten: " . implode(", ", $durations) . "." . $departmentHint);
+        // translators: %d is the duration of each appointment in minutes.
+        return self::reply($row, $message, sprintf(__('These appointments are available (%d minutes each):
+', 'sbs-kalender-assistent'),$duration) . implode("\n", $lines) . __('
+Please reply with the number of your chosen appointment. Available durations in minutes: ', 'sbs-kalender-assistent') . implode(", ", $durations) . "." . $departmentHint);
     }
 
     static function confirmation_prompt($state) {
         $choice = $state['choice'];
-        $text = self::type_label($state['type']) . ' am ' . self::label($choice['start']) . ' (' . ($choice['duration'] ?? 30) . ' Minuten). ';
+        $text = self::type_label($state['type']) . __(' on ', 'sbs-kalender-assistent') . self::label($choice['start']) . ' (' . ($choice['duration'] ?? 30) . __(' minutes). ', 'sbs-kalender-assistent');
         if ($state['type'] === 'onsite' && self::onsite_location()) $text .= self::onsite_location() . "\n";
-        if (!empty($state['reminder']['opt_in'])) $text .= 'Gewünschte E-Mail-Erinnerung an ' . $state['reminder']['email'] . '. ';
-        if (self::is_whatsapp($state['type'])) return $text . self::WHATSAPP_PROMPT;
+        if (!empty($state['reminder']['opt_in'])) $text .= __('Requested email reminder to ', 'sbs-kalender-assistent') . $state['reminder']['email'] . '. ';
+        if (self::is_whatsapp($state['type'])) return $text . __('Type “Confirm WhatsApp” to confirm your booking and agree to contact via WhatsApp solely for this appointment. Type “Cancel” to end the booking.', 'sbs-kalender-assistent');
         return $text . ($state['type'] === 'onsite' && !self::onsite_location()
-            ? 'Schreiben Sie „Bestätigen“, um den Vor-Ort-Termin anzufragen, oder „Abbrechen“.'
-            : 'Schreiben Sie „Bestätigen“, um verbindlich zu buchen, oder „Abbrechen“.');
+            ? __('Type “Confirm” to request the in-person appointment, or “Cancel”.', 'sbs-kalender-assistent')
+            : __('Type “Confirm” to confirm your booking, or “Cancel”.', 'sbs-kalender-assistent'));
     }
 
     const TYPES = ['video'=>'Videocall', 'phone'=>'Telefonisch', 'onsite'=>'Vor Ort', 'wa_voice'=>'WhatsApp-Sprachanruf', 'wa_video'=>'WhatsApp-Videoanruf'];
@@ -630,7 +644,7 @@ final class SBSKAAS_Kalender {
         if (isset($numbered[$value])) return $numbered[$value];
         if (isset($aliases[$value], $types[$aliases[$value]])) return $aliases[$value];
         foreach ($types as $key=>$label) {
-            if ($value === $key || $value === mb_strtolower($label) || $value === mb_strtolower(self::TYPES[$key])) return $key;
+            if ($value === $key || $value === mb_strtolower($label) || $value === mb_strtolower(self::default_types()[$key])) return $key;
         }
         return '';
     }
@@ -644,22 +658,23 @@ final class SBSKAAS_Kalender {
     }
 
     static function contact_prompt($type) {
-        if (self::is_whatsapp($type)) return 'Bitte geben Sie Ihre WhatsApp-Nummer mit Ländervorwahl an.';
-        if ($type === 'video') return 'Bitte geben Sie Ihre E-Mail-Adresse für die Einladung zum Videocall ein.';
-        if ($type === 'onsite') return self::onsite_location() ? 'Der Termin findet hier statt: ' . self::onsite_location() . "\nBitte geben Sie Ihre Telefonnummer für Rückfragen an." : 'Bitte geben Sie Ihre Telefonnummer an. Wir rufen Sie zurück, um Ort und Details persönlich zu vereinbaren.';
-        return 'Bitte geben Sie die Telefonnummer an, unter der wir Sie zum Termin erreichen.';
+        if (self::is_whatsapp($type)) return __('Please enter your WhatsApp number including the country code.', 'sbs-kalender-assistent');
+        if ($type === 'video') return __('Please enter your email address for the video call invitation.', 'sbs-kalender-assistent');
+        if ($type === 'onsite') return self::onsite_location() ? __('The appointment takes place here: ', 'sbs-kalender-assistent') . self::onsite_location() . __('
+Please enter your phone number for any questions.', 'sbs-kalender-assistent') : __('Please enter your phone number. We will call you back to arrange the location and details.', 'sbs-kalender-assistent');
+        return __('Please enter the phone number where we can reach you for the appointment.', 'sbs-kalender-assistent');
     }
 
     static function confirmation($type, $label) {
-        if ($type === 'onsite' && self::onsite_location()) return self::type_label($type) . ' am ' . $label . ' ist verbindlich gebucht.' . "\nStandort: " . self::onsite_location();
-        if ($type === 'onsite') return 'Ihre Anfrage für einen Vor-Ort-Termin am ' . $label . ' wurde erfasst. Wir rufen Sie zurück, um Ort und Details zu vereinbaren.';
-        return self::type_label($type) . ' am ' . $label . ' ist verbindlich gebucht.';
+        if ($type === 'onsite' && self::onsite_location()) return self::type_label($type) . __(' on ', 'sbs-kalender-assistent') . $label . __(' is confirmed.', 'sbs-kalender-assistent') . "\nStandort: " . self::onsite_location();
+        if ($type === 'onsite') return __('Your request for an in-person appointment on ', 'sbs-kalender-assistent') . $label . __(' has been recorded. We will call you back to arrange the location and details.', 'sbs-kalender-assistent');
+        return self::type_label($type) . __(' on ', 'sbs-kalender-assistent') . $label . __(' is confirmed.', 'sbs-kalender-assistent');
     }
 
     const REASONS = ['Erstgespräch', 'Beratung', 'Support', 'Sonstiges'];
 
     static function reasons() {
-        return (array)get_option('sbskaas_reasons', self::REASONS);
+        return (array)get_option('sbskaas_reasons', self::default_reasons());
     }
 
     static function parse_reasons($input) {
@@ -678,23 +693,23 @@ final class SBSKAAS_Kalender {
     }
 
     static function save_reasons() {
-        if (!current_user_can('manage_options')) wp_die('Nicht berechtigt.');
+        if (!current_user_can('manage_options')) wp_die(__('Permission denied.', 'sbs-kalender-assistent'));
         check_admin_referer('sbskaas_reasons');
         $input = sanitize_textarea_field(wp_unslash($_POST['reasons'] ?? ''));
         $reasons = self::parse_reasons($input);
-        if ($reasons === null) wp_die('Bitte geben Sie mindestens eine eindeutige Terminkategorie ein, mit höchstens 190 Zeichen je Kategorie.');
+        if ($reasons === null) wp_die(__('Please enter at least one unique appointment category, with no more than 190 characters per category.', 'sbs-kalender-assistent'));
         update_option('sbskaas_reasons', $reasons, false);
         wp_safe_redirect(self::url());
         exit;
     }
 
     static function reason_fields() {
-        echo '<h2>Terminkategorien</h2><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        echo '<h2>' . esc_html__('Appointment categories', 'sbs-kalender-assistent') . '</h2><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         echo '<input type="hidden" name="action" value="sbskaas_reasons">';
         wp_nonce_field('sbskaas_reasons');
-        echo '<p>Geben Sie eine Kategorie pro Zeile ein, zum Beispiel Massage, Haarschnitt oder Erstuntersuchung. Anzahl und Texte bestimmen Sie selbst. Mindestens eine Kategorie ist erforderlich; jede Bezeichnung darf höchstens 190 Zeichen enthalten. Die Reihenfolge gilt auch für die nummerierte Auswahl im Chat.</p>';
-        echo '<p><label>Terminkategorien<br><textarea class="large-text" rows="6" name="reasons" required>' . esc_textarea(implode("\n", self::reasons())) . '</textarea></label></p>';
-        submit_button('Terminkategorien speichern');
+        echo '<p>' . esc_html__('Enter one category per line, for example massage, haircut or initial examination. You choose the number and wording. At least one category is required; each label can contain up to 190 characters. The same order is used for numbered choices in chat.', 'sbs-kalender-assistent') . '</p>';
+        echo '<p><label>' . esc_html__('Appointment categories', 'sbs-kalender-assistent') . '<br><textarea class="large-text" rows="6" name="reasons" required>' . esc_textarea(implode("\n", self::reasons())) . '</textarea></label></p>';
+        submit_button(__('Save appointment categories', 'sbs-kalender-assistent'));
         echo '</form>';
     }
 
@@ -714,15 +729,15 @@ final class SBSKAAS_Kalender {
         foreach (self::reasons() as $index=>$label) {
             $choices[] = ($index + 1) . ') ' . $label;
         }
-        return 'Worum geht es bei Ihrem Termin? ' . implode(', ', $choices) . '. Bitte nennen Sie nur die Kategorie.';
+        return __('What is your appointment about? ', 'sbs-kalender-assistent') . implode(', ', $choices) . __('. Please enter only the category.', 'sbs-kalender-assistent');
     }
 
     static function begin($row, $message, $key, $choice) {
         $privacy = get_privacy_policy_url();
-        if (!$privacy) return self::reply($row, $message, 'Die Online-Buchung ist derzeit nicht freigeschaltet.');
+        if (!$privacy) return self::reply($row, $message, __('Online booking is currently unavailable.', 'sbs-kalender-assistent'));
         set_transient($key, ['choice'=>$choice], 15 * MINUTE_IN_SECONDS);
-        $reply = self::reply($row, $message, 'Termin am ' . self::label($choice['start']) . ' (' . ($choice['duration'] ?? 30) . ' Minuten). Informationen zur Verarbeitung Ihrer Angaben finden Sie in der verlinkten Datenschutzerklärung. Bitte geben Sie Ihren Namen ein, zum Beispiel „Name: Maria Muster“.');
-        $reply['sources'] = [['url'=>$privacy, 'title'=>'Datenschutzerklärung']];
+        $reply = self::reply($row, $message, __('Appointment on ', 'sbs-kalender-assistent') . self::label($choice['start']) . ' (' . ($choice['duration'] ?? 30) . __(' minutes). Information about the processing of your data is in the linked privacy policy. Please enter your name, for example “Name: Jane Doe”.', 'sbs-kalender-assistent'));
+        $reply['sources'] = [['url'=>$privacy, 'title'=>__('Privacy policy', 'sbs-kalender-assistent')]];
         return $reply;
     }
 
@@ -744,17 +759,17 @@ final class SBSKAAS_Kalender {
     }
 
     static function menu() {
- if(!current_user_can('manage_options') && SBS_Staff_Access::can('sbs_calendar_view')) {add_menu_page('SBS Termine','SBS Termine','sbs_calendar_view',self::menu_slug(),array(__CLASS__,'page'),'dashicons-calendar');return;}
+ if(!current_user_can('manage_options') && SBS_Staff_Access::can('sbs_calendar_view')) {add_menu_page(__('SBS appointments', 'sbs-kalender-assistent'),__('SBS appointments', 'sbs-kalender-assistent'),'sbs_calendar_view',self::menu_slug(),array(__CLASS__,'page'),'dashicons-calendar');return;}
 
         if (!self::connected()) {
-            add_menu_page('SBS Kalender Assistent', 'SBS Kalender', 'manage_options', self::menu_slug(), [__CLASS__, 'page'], 'dashicons-calendar-alt');
+            add_menu_page(__('SBS Calendar Assistant', 'sbs-kalender-assistent'), __('SBS Calendar', 'sbs-kalender-assistent'), 'manage_options', self::menu_slug(), [__CLASS__, 'page'], 'dashicons-calendar-alt');
             return;
         }
-        add_submenu_page('sbs-ba-connector', 'Terminkalender', 'Terminkalender', 'manage_options', self::menu_slug(), [__CLASS__, 'page']);
+        add_submenu_page('sbs-ba-connector', __('Appointment calendar', 'sbs-kalender-assistent'), __('Appointment calendar', 'sbs-kalender-assistent'), 'manage_options', self::menu_slug(), [__CLASS__, 'page']);
     }
 
     static function save() {
-        if (!current_user_can('manage_options')) wp_die('Nicht berechtigt.');
+        if (!current_user_can('manage_options')) wp_die(__('Permission denied.', 'sbs-kalender-assistent'));
         check_admin_referer('sbskaas_save');
         $settings = ['staff'=>[], 'hours'=>[]];
         $staff = self::connected() ? self::staff() : SBSKAAS_Standalone::validated_staff();
@@ -762,19 +777,19 @@ final class SBSKAAS_Kalender {
         foreach ($staff as $id=>$person) {
             if (!empty($_POST['staff'][$id]) && !empty($person['active'])) $settings['staff'][$id] = 1;
         }
-        foreach (self::DAYS as $day=>$label) {
+        foreach (self::days() as $day=>$label) {
             $from = sanitize_text_field(wp_unslash($_POST['hours'][$day]['from'] ?? ''));
             $to = sanitize_text_field(wp_unslash($_POST['hours'][$day]['to'] ?? ''));
             if ($from === '' && $to === '') continue;
             if (!self::valid_time($from) || !self::valid_time($to) || $from >= $to) {
-                wp_die('Ungültiges Zeitfenster für ' . esc_html($label) . '.');
+                wp_die(__('Invalid time window for ', 'sbs-kalender-assistent') . esc_html($label) . '.');
             }
             $settings['hours'][$day] = ['from'=>$from, 'to'=>$to];
         }
         if ($businessHours === null) {
             // Keep a snapshot for standalone use if the companion is deactivated later.
             $businessHours = [];
-            foreach (array_keys(self::DAYS) as $day) $businessHours[$day] = self::slots($day);
+            foreach (array_keys(self::days()) as $day) $businessHours[$day] = self::slots($day);
         }
         if (self::connected()) {
             $departments = [];
@@ -794,20 +809,21 @@ final class SBSKAAS_Kalender {
     }
 
     static function cancel() {
-        if (!SBS_Staff_Access::can('sbs_calendar_manage')) wp_die('Nicht berechtigt.');
+        if (!SBS_Staff_Access::can('sbs_calendar_manage')) wp_die(__('Permission denied.', 'sbs-kalender-assistent'));
         check_admin_referer('sbskaas_cancel');
         global $wpdb;
         $id = absint($_POST['id'] ?? 0);
         $lock = SBSKAAS_Reminders::lock($id);
-        if ((string)$wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 3)', $lock)) !== '1') wp_die('Bitte versuchen Sie die Stornierung erneut.');
+        if ((string)$wpdb->get_var($wpdb->prepare('SELECT GET_LOCK(%s, 3)', $lock)) !== '1') wp_die(__('Please try cancelling again.', 'sbs-kalender-assistent'));
         try {
             $cancelled = $wpdb->update(self::table(), ['cancelled'=>1, 'cancelled_at'=>time(), 'visitor'=>'', 'reason'=>'', 'contact'=>'',
                 'reminder_email'=>'', 'reminder_consent_at'=>0, 'reminder_at'=>0, 'reminder_status'=>'', 'reminder_location'=>''],
                 ['id'=>$id, 'cancelled'=>0], ['%d','%d','%s','%s','%s','%s','%d','%d','%s','%s'], ['%d','%d']);
-            if ($cancelled === false) wp_die('Die Stornierung konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.');
+            if ($cancelled === false) wp_die(__('The cancellation could not be saved. Please try again.', 'sbs-kalender-assistent'));
         } finally {
             $wpdb->get_var($wpdb->prepare('SELECT RELEASE_LOCK(%s)', $lock));
         }
+        SBSKAAS_Google::sync_one($id);
         wp_safe_redirect(self::url());
         exit;
     }
@@ -819,9 +835,9 @@ final class SBSKAAS_Kalender {
             'SELECT * FROM %i WHERE cancelled=0 AND ends>%d ORDER BY starts',
             $table, time()
         ));
-        echo '<div class="wrap"><h1>SBS Termine</h1><table class="widefat striped"><tr><th>Termin</th><th>Mitarbeiter</th><th>Besucher</th><th>Grund</th><th>Kontakt</th><th>Aktion</th></tr>';
+        echo '<div class="wrap"><h1>' . esc_html__('SBS appointments', 'sbs-kalender-assistent') . '</h1><table class="widefat striped"><tr><th>' . esc_html__('Appointment', 'sbs-kalender-assistent') . '</th><th>' . esc_html__('Staff member', 'sbs-kalender-assistent') . '</th><th>' . esc_html__('Visitor', 'sbs-kalender-assistent') . '</th><th>' . esc_html__('Reason', 'sbs-kalender-assistent') . '</th><th>' . esc_html__('Contact', 'sbs-kalender-assistent') . '</th><th>' . esc_html__('Action', 'sbs-kalender-assistent') . '</th></tr>';
         foreach($rows as $r) {echo '<tr><td>'.esc_html(wp_date('d.m.Y H:i',(int)$r->starts)).'</td><td>'.esc_html($r->staff_name).'</td><td>'.esc_html($r->visitor).'</td><td>'.esc_html($r->reason??'').'</td><td>'.esc_html($r->contact??'').'</td><td>';
-        if(SBS_Staff_Access::can('sbs_calendar_manage')) { echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="sbskaas_cancel"><input type="hidden" name="id" value="'.(int)$r->id.'">';wp_nonce_field('sbskaas_cancel');echo '<button class="button">Termin absagen</button></form>'; }
+        if(SBS_Staff_Access::can('sbs_calendar_manage')) { echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="sbskaas_cancel"><input type="hidden" name="id" value="'.(int)$r->id.'">';wp_nonce_field('sbskaas_cancel');echo '<button class="button">' . esc_html__('Cancel appointment', 'sbs-kalender-assistent') . '</button></form>'; }
         echo '</td></tr>'; }echo '</table></div>';
     }
     static function page() {
@@ -831,30 +847,32 @@ final class SBSKAAS_Kalender {
         $settings = self::settings();
         $table = self::table();
         $bookings = $wpdb->get_results($wpdb->prepare("SELECT * FROM %i WHERE cancelled=0 AND ends>%d ORDER BY starts", $table, time()));
-        echo '<div class="wrap"><h1>Terminkalender</h1>';
-        echo '<p>Der SBS Kalender Assistent ist kostenlos und ohne SBS-Konto nutzbar. Eine Entwicklung von <a href="https://sturm-business-solutions.at/">Sturm Business Solutions</a>.</p>';
+        echo '<div class="wrap"><h1>' . esc_html__('Appointment calendar', 'sbs-kalender-assistent') . '</h1>';
+        echo '<p>' . esc_html__('SBS Calendar Assistant is free to use and does not require an SBS account. Developed by', 'sbs-kalender-assistent') . ' ' . '<a href="https://sturm-business-solutions.at/">Sturm Business Solutions</a>.</p>';
+        SBSKAAS_Availability::fields();
+        SBSKAAS_Google::fields();
         self::reason_fields();
         self::appointment_fields();
         SBSKAAS_Reminders::fields();
-        echo '<h2>Termindauer und Abteilungen</h2><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        echo '<h2>' . esc_html__('Appointment duration and departments', 'sbs-kalender-assistent') . '</h2><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         echo '<input type="hidden" name="action" value="sbskaas_booking_options">';
         wp_nonce_field('sbskaas_booking_options');
-        echo '<p><label>Termindauern in Minuten <input required name="durations" value="' . esc_attr(implode(', ', self::durations())) . '"></label> Mehrere Werte mit Komma trennen.</p>';
+        echo '<p><label>' . esc_html__('Appointment durations in minutes', 'sbs-kalender-assistent') . ' ' . '<input required name="durations" value="' . esc_attr(implode(', ', self::durations())) . '"></label> ' . esc_html__('Separate multiple values with commas.', 'sbs-kalender-assistent') . '</p>';
         foreach (self::department_labels() as $id=>$label) {
-            echo '<p><label>Abteilungsname <input name="department_labels[' . esc_attr($id) . ']" value="' . esc_attr($label) . '"></label></p>';
+            echo '<p><label>' . esc_html__('Department name', 'sbs-kalender-assistent') . ' ' . '<input name="department_labels[' . esc_attr($id) . ']" value="' . esc_attr($label) . '"></label></p>';
         }
-        echo '<p>Zum Entfernen einer Abteilung den Namen leeren.</p>';
-        echo '<p><label>Neue Abteilungen, eine pro Zeile<br><textarea name="new_departments" rows="3"></textarea></label></p>';
-        submit_button('Termindauer und Abteilungen speichern');
-        echo '</form><h2>Buchbare Zeiten</h2>';
-        echo '<p>Leere Buchungsfenster bleiben geschlossen.</p>';
+        echo '<p>' . esc_html__('Clear a department name to remove the department.', 'sbs-kalender-assistent') . '</p>';
+        echo '<p><label>' . esc_html__('New departments, one per line', 'sbs-kalender-assistent') . '<br><textarea name="new_departments" rows="3"></textarea></label></p>';
+        submit_button(__('Save appointment duration and departments', 'sbs-kalender-assistent'));
+        echo '</form><h2>' . esc_html__('Bookable times', 'sbs-kalender-assistent') . '</h2>';
+        echo '<p>' . esc_html__('Empty booking windows remain closed.', 'sbs-kalender-assistent') . '</p>';
         echo '<form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="sbskaas_save">';
         wp_nonce_field('sbskaas_save');
         echo '<p>Shortcode: <code>[sbskaas_calendar]</code></p>';
-        if (!get_privacy_policy_url()) echo '<p><strong>Online-Buchung gesperrt:</strong> Bitte unter Einstellungen → Datenschutz eine veröffentlichte Datenschutzerklärung auswählen und die Online-Terminbuchung darin beschreiben.</p>';
-        if (self::connected()) echo '<p>Geschäftszeiten, Mitarbeiter und Abwesenheiten werden im Business Assistant verwaltet.</p>';
+        if (!get_privacy_policy_url()) echo '<p><strong>' . esc_html__('Online booking disabled:', 'sbs-kalender-assistent') . '</strong> ' . esc_html__('Select a published privacy policy under Settings → Privacy and describe online booking in it.', 'sbs-kalender-assistent') . '</p>';
+        if (self::connected()) echo '<p>' . esc_html__('Business hours, staff and absences are managed in Business Assistant.', 'sbs-kalender-assistent') . '</p>';
         else SBSKAAS_Standalone::fields();
-        echo '<fieldset><legend>Buchbare Mitarbeiter</legend>';
+        echo '<fieldset><legend>' . esc_html__('Bookable staff', 'sbs-kalender-assistent') . '</legend>';
         foreach (self::staff() as $id=>$person) {
             if (empty($person['active'])) continue;
             echo '<label><input type="checkbox" name="staff[' . esc_attr($id) . ']" value="1" ' . checked(!empty($settings['staff'][$id]), true, false) . '> ' . esc_html($person['name']) . '</label> ';
@@ -862,22 +880,22 @@ final class SBSKAAS_Kalender {
             echo '<br>';
         }
         echo '</fieldset><table class="form-table"><tbody>';
-        foreach (self::DAYS as $day=>$label) {
+        foreach (self::days() as $day=>$label) {
             echo '<tr><th scope="row">' . esc_html($label) . '</th><td>';
-            foreach (['from'=>'Von','to'=>'Bis'] as $field=>$caption) {
+            foreach (['from'=>__('From', 'sbs-kalender-assistent'),'to'=>__('Until', 'sbs-kalender-assistent')] as $field=>$caption) {
                 echo '<label>' . esc_html($caption) . ' <input type="time" name="hours[' . esc_attr($day) . '][' . esc_attr($field) . ']" value="' . esc_attr($settings['hours'][$day][$field] ?? '') . '"></label> ';
             }
             echo '</td></tr>';
         }
         echo '</tbody></table>';
-        submit_button('Buchbare Zeiten speichern');
-        echo '</form><h2>Anstehende Termine</h2><table class="widefat striped"><thead><tr><th>Termin</th><th>Mitarbeiter</th><th>Dauer</th><th>Gebucht für</th><th>Termingrund</th><th>Terminart</th><th>Kontakt</th><th>Erinnerung</th><th>Aktion</th></tr></thead><tbody>';
+        submit_button(__('Save bookable times', 'sbs-kalender-assistent'));
+        echo '</form><h2>' . esc_html__('Upcoming appointments', 'sbs-kalender-assistent') . '</h2><table class="widefat striped"><thead><tr><th>' . esc_html__('Appointment', 'sbs-kalender-assistent') . '</th><th>' . esc_html__('Staff member', 'sbs-kalender-assistent') . '</th><th>' . esc_html__('Duration', 'sbs-kalender-assistent') . '</th><th>' . esc_html__('Booked for', 'sbs-kalender-assistent') . '</th><th>' . esc_html__('Appointment reason', 'sbs-kalender-assistent') . '</th><th>' . esc_html__('Appointment type', 'sbs-kalender-assistent') . '</th><th>' . esc_html__('Contact', 'sbs-kalender-assistent') . '</th><th>' . esc_html__('Reminder', 'sbs-kalender-assistent') . '</th><th>' . esc_html__('Action', 'sbs-kalender-assistent') . '</th></tr></thead><tbody>';
         foreach ($bookings ?: [] as $booking) {
-            echo '<tr><td>' . esc_html(self::label((int)$booking->starts)) . '</td><td>' . esc_html($booking->staff_name) . '</td><td>' . (int)(($booking->ends - $booking->starts) / 60) . ' Min.</td><td>' . esc_html($booking->visitor) . '</td><td>' . esc_html($booking->reason ?? '') . '</td><td>' . esc_html(self::type_label($booking->appointment_type ?? '') ?: '–') . '</td><td>' . esc_html($booking->contact ?? '') . '</td><td>' . esc_html(SBSKAAS_Reminders::status($booking)) . '</td><td><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="sbskaas_cancel"><input type="hidden" name="id" value="' . esc_attr($booking->id) . '">';
+            echo '<tr><td>' . esc_html(self::label((int)$booking->starts)) . '</td><td>' . esc_html($booking->staff_name) . '</td><td>' . (int)(($booking->ends - $booking->starts) / 60) . ' ' . esc_html__('min', 'sbs-kalender-assistent') . '</td><td>' . esc_html($booking->visitor) . '</td><td>' . esc_html($booking->reason ?? '') . '</td><td>' . esc_html(self::type_label($booking->appointment_type ?? '') ?: '–') . '</td><td>' . esc_html($booking->contact ?? '') . '</td><td>' . esc_html(SBSKAAS_Reminders::status($booking)) . '</td><td><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '"><input type="hidden" name="action" value="sbskaas_cancel"><input type="hidden" name="id" value="' . esc_attr($booking->id) . '">';
             wp_nonce_field('sbskaas_cancel');
-            echo '<button class="button" type="submit">Termin stornieren</button></form></td></tr>';
+            echo '<button class="button" type="submit">' . esc_html__('Cancel appointment', 'sbs-kalender-assistent') . '</button></form></td></tr>';
         }
-        if (!$bookings) echo '<tr><td colspan="9">Keine anstehenden Termine.</td></tr>';
+        if (!$bookings) echo '<tr><td colspan="9">' . esc_html__('No upcoming appointments.', 'sbs-kalender-assistent') . '</td></tr>';
         echo '</tbody></table></div>';
     }
 }
@@ -894,6 +912,8 @@ add_action('admin_post_sbskaas_cancel', ['SBSKAAS_Kalender', 'cancel']);
 // Companion plugin owns this integration hook.
 add_filter('sbs_ba_calendar_chat', ['SBSKAAS_Kalender', 'chat'], 10, 3);
 
+require_once __DIR__ . '/availability.php';
+require_once __DIR__ . '/google-calendar.php';
 require_once __DIR__ . '/reminders.php';
 require_once __DIR__ . '/standalone.php';
 require_once __DIR__ . '/public-calendar.php';
@@ -906,3 +926,8 @@ add_action('plugins_loaded', static function () {
         class_alias(SBSKAAS_Kalender::class, 'SBS_Termin_Kalender');
     }
 }, 5);
+
+// WordPress loads the locale selected for the website or current administrator.
+add_action('init', static function () {
+    load_plugin_textdomain('sbs-kalender-assistent', false, dirname(plugin_basename(__FILE__)) . '/languages');
+}, 0);

@@ -1,0 +1,749 @@
+msgid ""
+msgstr "Project-Id-Version: SBS Kalender Assistent 1.1.4\nLanguage: en_US\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "I would like to receive a reminder by email "
+msgstr "I would like to receive a reminder by email "
+
+msgid " before my appointment."
+msgstr " before my appointment."
+
+msgid "Permission denied."
+msgstr "Permission denied."
+
+msgid "Please enter a whole number of hours between 1 and 168."
+msgstr "Please enter a whole number of hours between 1 and 168."
+
+msgid "Optional email reminder"
+msgstr "Optional email reminder"
+
+msgid "Reminder"
+msgstr "Reminder"
+
+msgid "Hours before the appointment"
+msgstr "Hours before the appointment"
+
+msgid "Customers choose whether they want a reminder for each booking. The checkbox is not preselected. An additional email address is required only for a requested reminder. Short-notice bookings remain possible without a reminder."
+msgstr "Customers choose whether they want a reminder for each booking. The checkbox is not preselected. An additional email address is required only for a requested reminder. Short-notice bookings remain possible without a reminder."
+
+msgid "This setting applies to new bookings. Existing reminder times remain unchanged. Sending uses WordPress and your existing mail configuration. Your host should invoke WP-Cron regularly for timely reminders."
+msgstr "This setting applies to new bookings. Existing reminder times remain unchanged. Sending uses WordPress and your existing mail configuration. Your host should invoke WP-Cron regularly for timely reminders."
+
+msgid "Save reminder setting"
+msgstr "Save reminder setting"
+
+msgid "SBS Calendar: every five minutes"
+msgstr "SBS Calendar: every five minutes"
+
+msgid "Scheduled"
+msgstr "Scheduled"
+
+msgid "Sending started – check status"
+msgstr "Sending started – check status"
+
+msgid "Submitted to mail service"
+msgstr "Submitted to mail service"
+
+msgid "Sending failed"
+msgstr "Sending failed"
+
+msgid "Not requested"
+msgstr "Not requested"
+
+msgid "Appointment already started – not sent"
+msgstr "Appointment already started – not sent"
+
+msgid "Would you like to receive a reminder by email "
+msgstr "Would you like to receive a reminder by email "
+
+msgid " hours before your appointment? Reply “Yes” or “No”. Booking without a reminder is also possible."
+msgstr " hours before your appointment? Reply “Yes” or “No”. Booking without a reminder is also possible."
+
+msgid "Please enter a valid email address for the requested reminder or type “No” to continue without a reminder."
+msgstr "Please enter a valid email address for the requested reminder or type “No” to continue without a reminder."
+
+msgid "Please enter your email address for the requested reminder. Type “No” to continue without a reminder."
+msgstr "Please enter your email address for the requested reminder. Type “No” to continue without a reminder."
+
+msgid "Hello "
+msgstr "Hello "
+
+msgid "You requested this appointment reminder when booking."
+msgstr "You requested this appointment reminder when booking."
+
+msgid "Appointment with: "
+msgstr "Appointment with: "
+
+msgid "Date and time: "
+msgstr "Date and time: "
+
+msgid "Duration: "
+msgstr "Duration: "
+
+msgid " minutes"
+msgstr " minutes"
+
+msgid "Appointment type: "
+msgstr "Appointment type: "
+
+msgid "Location: "
+msgstr "Location: "
+
+msgid "Kind regards"
+msgstr "Kind regards"
+
+msgid "Appointment reminder – "
+msgstr "Appointment reminder – "
+
+msgid "Please enter a staff member's name."
+msgstr "Please enter a staff member's name."
+
+msgid "Please enter a valid absence period."
+msgstr "Please enter a valid absence period."
+
+msgid "Please enter a valid staff email address."
+msgstr "Please enter a valid staff email address."
+
+msgid "Invalid or overlapping business hours for "
+msgstr "Invalid or overlapping business hours for "
+
+msgid "Business hours"
+msgstr "Business hours"
+
+msgid "From"
+msgstr "From"
+
+msgid "Until"
+msgstr "Until"
+
+msgid "Staff and absences"
+msgstr "Staff and absences"
+
+msgid "After saving, enable new staff for bookings below."
+msgstr "After saving, enable new staff for bookings below."
+
+msgid "New staff member"
+msgstr "New staff member"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Email"
+msgstr "Email"
+
+msgid "Absent from"
+msgstr "Absent from"
+
+msgid "Absent until"
+msgstr "Absent until"
+
+msgid "Active"
+msgstr "Active"
+
+msgid "Remove"
+msgstr "Remove"
+
+msgid "An absence without an end date blocks the staff member from the start date until an end date is entered."
+msgstr "An absence without an end date blocks the staff member from the start date until an end date is entered."
+
+msgid "Holiday data unavailable"
+msgstr "Holiday data unavailable"
+
+msgid "Please select a country and region."
+msgstr "Please select a country and region."
+
+msgid "Closed"
+msgstr "Closed"
+
+msgid "Please enter closure dates as YYYY-MM-DD | Label."
+msgstr "Please enter closure dates as YYYY-MM-DD | Label."
+
+msgid "Invalid staff assignment."
+msgstr "Invalid staff assignment."
+
+msgid "Public holidays and team absences"
+msgstr "Public holidays and team absences"
+
+msgid "Mark public holidays and block bookings on those dates"
+msgstr "Mark public holidays and block bookings on those dates"
+
+msgid "Country and region"
+msgstr "Country and region"
+
+msgid "Austria"
+msgstr "Austria"
+
+msgid "Germany"
+msgstr "Germany"
+
+msgid "Switzerland"
+msgstr "Switzerland"
+
+msgid "Local holiday data for 2026–2040. Add municipal and business-specific exceptions as closure dates. Austrian patron saint days are not general statutory public holidays."
+msgstr "Local holiday data for 2026–2040. Add municipal and business-specific exceptions as closure dates. Austrian patron saint days are not general statutory public holidays."
+
+msgid "Additional closure dates: one line per date, e.g. 2027-12-24 | Company holiday"
+msgstr "Additional closure dates: one line per date, e.g. 2027-12-24 | Company holiday"
+
+msgid "Assign each calendar staff member to their WordPress user in Team Assistant. Approved leave (including pending cancellation) and reported sick leave block the period. Pending leave requests do not block bookings. Sick leave without an end date blocks bookings until an end date is entered. Calendar absences also apply. Only unavailability is shown publicly."
+msgstr "Assign each calendar staff member to their WordPress user in Team Assistant. Approved leave (including pending cancellation) and reported sick leave block the period. Pending leave requests do not block bookings. Sick leave without an end date blocks bookings until an end date is entered. Calendar absences also apply. Only unavailability is shown publicly."
+
+msgid "No assignment"
+msgstr "No assignment"
+
+msgid "Save holidays and absences"
+msgstr "Save holidays and absences"
+
+msgid "Please enter at least one appointment duration."
+msgstr "Please enter at least one appointment duration."
+
+msgid "Please enter whole minutes between 1 and 1439."
+msgstr "Please enter whole minutes between 1 and 1439."
+
+msgid "Please use unique department names. “All” and “Alle” are reserved."
+msgstr "Please use unique department names. “All” and “Alle” are reserved."
+
+msgid "How would you like to attend the appointment? "
+msgstr "How would you like to attend the appointment? "
+
+msgid "Please check the appointment settings."
+msgstr "Please check the appointment settings."
+
+msgid "Please enter an appointment type with no more than 80 characters."
+msgstr "Please enter an appointment type with no more than 80 characters."
+
+msgid "Please enable at least one appointment type."
+msgstr "Please enable at least one appointment type."
+
+msgid "Please use unique appointment type labels."
+msgstr "Please use unique appointment type labels."
+
+msgid "Appointment types and location"
+msgstr "Appointment types and location"
+
+msgid "Select the appointment types you offer. You can customize the labels for your business."
+msgstr "Select the appointment types you offer. You can customize the labels for your business."
+
+msgid "Location for in-person appointments"
+msgstr "Location for in-person appointments"
+
+msgid "With a provider address, in-person appointments are booked at this location. Without an address, a callback is requested to arrange the location."
+msgstr "With a provider address, in-person appointments are booked at this location. Without an address, a callback is requested to arrange the location."
+
+msgid "Location name, e.g. practice or salon"
+msgstr "Location name, e.g. practice or salon"
+
+msgid "Full provider address"
+msgstr "Full provider address"
+
+msgid "Directions (optional)"
+msgstr "Directions (optional)"
+
+msgid "Save appointment types and location"
+msgstr "Save appointment types and location"
+
+msgid "SBS Calendar Assistant"
+msgstr "SBS Calendar Assistant"
+
+msgid "Online booking processes the name provided, appointment time, duration, category, type, the email address, telephone number or WhatsApp number depending on the appointment type, and the assigned staff member. This information is stored in this WordPress installation. Selecting a WhatsApp call records explicit consent to contact via WhatsApp for the selected appointment. Chat booking steps are processed locally. Bookings and appointment reasons are visible in the administration area."
+msgstr "Online booking processes the name provided, appointment time, duration, category, type, the email address, telephone number or WhatsApp number depending on the appointment type, and the assigned staff member. This information is stored in this WordPress installation. Selecting a WhatsApp call records explicit consent to contact via WhatsApp for the selected appointment. Chat booking steps are processed locally. Bookings and appointment reasons are visible in the administration area."
+
+msgid "An email reminder is sent only if explicitly requested during booking. The email address, consent time, selected reminder time and sending status are stored for this purpose. Cancellation removes the reminder address and consent. Existing bookings are not enrolled automatically."
+msgstr "An email reminder is sent only if explicitly requested during booking. The email address, consent time, selected reminder time and sending status are stored for this purpose. Cancellation removes the reminder address and consent. Existing bookings are not enrolled automatically."
+
+msgid "Calendar records are deleted during the daily cleanup once 30 days have passed since the appointment ended or was cancelled. Cancellation immediately removes the name, appointment category and contact details from the calendar record. Add the legal basis, recipients and any additional data flows applicable to your website."
+msgstr "Calendar records are deleted during the daily cleanup once 30 days have passed since the appointment ended or was cancelled. Cancellation immediately removes the name, appointment category and contact details from the calendar record. Add the legal basis, recipients and any additional data flows applicable to your website."
+
+msgid "New in-person appointment request"
+msgstr "New in-person appointment request"
+
+msgid "New appointment booking"
+msgstr "New appointment booking"
+
+msgid " in SBS Calendar Assistant."
+msgstr " in SBS Calendar Assistant."
+
+msgid "Please call back to arrange the location and details."
+msgstr "Please call back to arrange the location and details."
+
+msgid "Appointment details in the WordPress dashboard: "
+msgstr "Appointment details in the WordPress dashboard: "
+
+msgid "This appointment is no longer available. Please choose another appointment."
+msgstr "This appointment is no longer available. Please choose another appointment."
+
+msgid "The booking could not be started. Please try again."
+msgstr "The booking could not be started. Please try again."
+
+msgid "The booking process has ended."
+msgstr "The booking process has ended."
+
+msgid "Online booking is currently unavailable."
+msgstr "Online booking is currently unavailable."
+
+msgid "The reminder time has passed. You can book the appointment without a reminder. "
+msgstr "The reminder time has passed. You can book the appointment without a reminder. "
+
+msgid "The calendar could not check the booking. Please try again with “Confirm”."
+msgstr "The calendar could not check the booking. Please try again with “Confirm”."
+
+msgid "This appointment is no longer available. Type “Book appointment” to see new times."
+msgstr "This appointment is no longer available. Type “Book appointment” to see new times."
+
+msgid "Available departments: "
+msgstr "Available departments: "
+
+msgid ". Type “Department: All” to search without a department filter."
+msgstr ". Type “Department: All” to search without a department filter."
+
+msgid ". Type “Department: All” to search all departments again."
+msgstr ". Type “Department: All” to search all departments again."
+
+msgid "Please type “Confirm” or “Cancel”."
+msgstr "Please type “Confirm” or “Cancel”."
+
+msgid "Please type “Name: Your name” or “Cancel”."
+msgstr "Please type “Name: Your name” or “Cancel”."
+
+msgid "Please select an offered appointment number, enter another date or type “Cancel”."
+msgstr "Please select an offered appointment number, enter another date or type “Cancel”."
+
+msgid "Please enter a date in DD.MM.YYYY format or type “Cancel”."
+msgstr "Please enter a date in DD.MM.YYYY format or type “Cancel”."
+
+msgid "Please choose an offered duration in minutes: "
+msgstr "Please choose an offered duration in minutes: "
+
+msgid "Please enter the desired date including the year, for example in DD.MM.YYYY format."
+msgstr "Please enter the desired date including the year, for example in DD.MM.YYYY format."
+
+msgid "Please enter a valid date within the next 365 days in DD.MM.YYYY format."
+msgstr "Please enter a valid date within the next 365 days in DD.MM.YYYY format."
+
+msgid "No appointments are available during this period. Please enter another date in DD.MM.YYYY format."
+msgstr "No appointments are available during this period. Please enter another date in DD.MM.YYYY format."
+
+msgid " on "
+msgstr " on "
+
+msgid " minutes). "
+msgstr " minutes). "
+
+msgid "Requested email reminder to "
+msgstr "Requested email reminder to "
+
+msgid "Type “Confirm” to request the in-person appointment, or “Cancel”."
+msgstr "Type “Confirm” to request the in-person appointment, or “Cancel”."
+
+msgid "Type “Confirm” to confirm your booking, or “Cancel”."
+msgstr "Type “Confirm” to confirm your booking, or “Cancel”."
+
+msgid "Please enter your WhatsApp number including the country code."
+msgstr "Please enter your WhatsApp number including the country code."
+
+msgid "Please enter your email address for the video call invitation."
+msgstr "Please enter your email address for the video call invitation."
+
+msgid "The appointment takes place here: "
+msgstr "The appointment takes place here: "
+
+msgid "Please enter your phone number. We will call you back to arrange the location and details."
+msgstr "Please enter your phone number. We will call you back to arrange the location and details."
+
+msgid "Please enter the phone number where we can reach you for the appointment."
+msgstr "Please enter the phone number where we can reach you for the appointment."
+
+msgid " is confirmed."
+msgstr " is confirmed."
+
+msgid "Your request for an in-person appointment on "
+msgstr "Your request for an in-person appointment on "
+
+msgid " has been recorded. We will call you back to arrange the location and details."
+msgstr " has been recorded. We will call you back to arrange the location and details."
+
+msgid "Please enter at least one unique appointment category, with no more than 190 characters per category."
+msgstr "Please enter at least one unique appointment category, with no more than 190 characters per category."
+
+msgid "Appointment categories"
+msgstr "Appointment categories"
+
+msgid "Enter one category per line, for example massage, haircut or initial examination. You choose the number and wording. At least one category is required; each label can contain up to 190 characters. The same order is used for numbered choices in chat."
+msgstr "Enter one category per line, for example massage, haircut or initial examination. You choose the number and wording. At least one category is required; each label can contain up to 190 characters. The same order is used for numbered choices in chat."
+
+msgid "Save appointment categories"
+msgstr "Save appointment categories"
+
+msgid "What is your appointment about? "
+msgstr "What is your appointment about? "
+
+msgid ". Please enter only the category."
+msgstr ". Please enter only the category."
+
+msgid "Appointment on "
+msgstr "Appointment on "
+
+msgid "Privacy policy"
+msgstr "Privacy policy"
+
+msgid "SBS appointments"
+msgstr "SBS appointments"
+
+msgid "Appointment calendar"
+msgstr "Appointment calendar"
+
+msgid "Invalid time window for "
+msgstr "Invalid time window for "
+
+msgid "Please try cancelling again."
+msgstr "Please try cancelling again."
+
+msgid "The cancellation could not be saved. Please try again."
+msgstr "The cancellation could not be saved. Please try again."
+
+msgid "Appointment"
+msgstr "Appointment"
+
+msgid "Staff member"
+msgstr "Staff member"
+
+msgid "Visitor"
+msgstr "Visitor"
+
+msgid "Reason"
+msgstr "Reason"
+
+msgid "Contact"
+msgstr "Contact"
+
+msgid "Action"
+msgstr "Action"
+
+msgid "Cancel appointment"
+msgstr "Cancel appointment"
+
+msgid "SBS Calendar Assistant is free to use and does not require an SBS account. Developed by"
+msgstr "SBS Calendar Assistant is free to use and does not require an SBS account. Developed by"
+
+msgid "Appointment duration and departments"
+msgstr "Appointment duration and departments"
+
+msgid "Appointment durations in minutes"
+msgstr "Appointment durations in minutes"
+
+msgid "Separate multiple values with commas."
+msgstr "Separate multiple values with commas."
+
+msgid "Department name"
+msgstr "Department name"
+
+msgid "Clear a department name to remove the department."
+msgstr "Clear a department name to remove the department."
+
+msgid "New departments, one per line"
+msgstr "New departments, one per line"
+
+msgid "Save appointment duration and departments"
+msgstr "Save appointment duration and departments"
+
+msgid "Bookable times"
+msgstr "Bookable times"
+
+msgid "Empty booking windows remain closed."
+msgstr "Empty booking windows remain closed."
+
+msgid "Online booking disabled:"
+msgstr "Online booking disabled:"
+
+msgid "Select a published privacy policy under Settings → Privacy and describe online booking in it."
+msgstr "Select a published privacy policy under Settings → Privacy and describe online booking in it."
+
+msgid "Business hours, staff and absences are managed in Business Assistant."
+msgstr "Business hours, staff and absences are managed in Business Assistant."
+
+msgid "Bookable staff"
+msgstr "Bookable staff"
+
+msgid "Save bookable times"
+msgstr "Save bookable times"
+
+msgid "Upcoming appointments"
+msgstr "Upcoming appointments"
+
+msgid "Duration"
+msgstr "Duration"
+
+msgid "Booked for"
+msgstr "Booked for"
+
+msgid "Appointment reason"
+msgstr "Appointment reason"
+
+msgid "Appointment type"
+msgstr "Appointment type"
+
+msgid "min"
+msgstr "min"
+
+msgid "No upcoming appointments."
+msgstr "No upcoming appointments."
+
+msgid "Invalid staff member."
+msgstr "Invalid staff member."
+
+msgid "Google Calendar connection"
+msgstr "Google Calendar connection"
+
+msgid "The Google integration is undergoing Google's verification and is unavailable in this release. No Google connections are established and no Google Calendar data is retrieved or transferred."
+msgstr "The Google integration is undergoing Google's verification and is unavailable in this release. No Google connections are established and no Google Calendar data is retrieved or transferred."
+
+msgid "An earlier Google test connection is stored. Bookings for this staff member are blocked because their Google availability cannot be checked. Remove the local test connection to continue without Google synchronization. Existing Google events remain. You can revoke access in your Google account."
+msgstr "An earlier Google test connection is stored. Bookings for this staff member are blocked because their Google availability cannot be checked. Remove the local test connection to continue without Google synchronization. Existing Google events remain. You can revoke access in your Google account."
+
+msgid "Remove local Google test connection"
+msgstr "Remove local Google test connection"
+
+msgid "Please select a valid date and duration."
+msgstr "Please select a valid date and duration."
+
+msgid "Please check your name, appointment reason, appointment type and contact details."
+msgstr "Please check your name, appointment reason, appointment type and contact details."
+
+msgid "Please agree to contact via WhatsApp for this appointment."
+msgstr "Please agree to contact via WhatsApp for this appointment."
+
+msgid "Please check your reminder email address. The reminder time must still be in the future. You can also book without a reminder."
+msgstr "Please check your reminder email address. The reminder time must still be in the future. You can also book without a reminder."
+
+msgid "Booking is currently unavailable. Please try again."
+msgstr "Booking is currently unavailable. Please try again."
+
+msgid "Date"
+msgstr "Date"
+
+msgid "Appointment duration"
+msgstr "Appointment duration"
+
+msgid "Department"
+msgstr "Department"
+
+msgid "All departments"
+msgstr "All departments"
+
+msgid "Next available staff member"
+msgstr "Next available staff member"
+
+msgid "View"
+msgstr "View"
+
+msgid "Month"
+msgstr "Month"
+
+msgid "Week"
+msgstr "Week"
+
+msgid "Day"
+msgstr "Day"
+
+msgid "Today"
+msgstr "Today"
+
+msgid "Previous period"
+msgstr "Previous period"
+
+msgid "Next period"
+msgstr "Next period"
+
+msgid "Information about how your data is processed can be found in the"
+msgstr "Information about how your data is processed can be found in the"
+
+msgid "Please select"
+msgstr "Please select"
+
+msgid "I agree to contact via WhatsApp solely for this appointment."
+msgstr "I agree to contact via WhatsApp solely for this appointment."
+
+msgid "We will call you back to arrange the location and details."
+msgstr "We will call you back to arrange the location and details."
+
+msgid "Email address for the reminder"
+msgstr "Email address for the reminder"
+
+msgid "The reminder time for this short-notice booking has already passed. You can book the appointment without a reminder."
+msgstr "The reminder time for this short-notice booking has already passed. You can book the appointment without a reminder."
+
+msgid "Confirm booking"
+msgstr "Confirm booking"
+
+msgid "Cancel"
+msgstr "Cancel"
+
+msgid "You do not have permission for this SBS action."
+msgstr "You do not have permission for this SBS action."
+
+msgid "Management"
+msgstr "Management"
+
+msgid "Sales"
+msgstr "Sales"
+
+msgid "Customer service"
+msgstr "Customer service"
+
+msgid "Monday"
+msgstr "Monday"
+
+msgid "Tuesday"
+msgstr "Tuesday"
+
+msgid "Wednesday"
+msgstr "Wednesday"
+
+msgid "Thursday"
+msgstr "Thursday"
+
+msgid "Friday"
+msgstr "Friday"
+
+msgid "Saturday"
+msgstr "Saturday"
+
+msgid "Sunday"
+msgstr "Sunday"
+
+msgid "Video call"
+msgstr "Video call"
+
+msgid "Telephone"
+msgstr "Telephone"
+
+msgid "In person"
+msgstr "In person"
+
+msgid "WhatsApp voice call"
+msgstr "WhatsApp voice call"
+
+msgid "WhatsApp video call"
+msgstr "WhatsApp video call"
+
+msgid "Initial consultation"
+msgstr "Initial consultation"
+
+msgid "Consultation"
+msgstr "Consultation"
+
+msgid "Support"
+msgstr "Support"
+
+msgid "Other"
+msgstr "Other"
+
+msgid "Type “Confirm WhatsApp” to confirm your booking and agree to contact via WhatsApp solely for this appointment. Type “Cancel” to end the booking."
+msgstr "Type “Confirm WhatsApp” to confirm your booking and agree to contact via WhatsApp solely for this appointment. Type “Cancel” to end the booking."
+
+msgid "You have already made three booking attempts in the last hour. Please try again later."
+msgstr "You have already made three booking attempts in the last hour. Please try again later."
+
+msgid "The booking could not be confirmed. Please try again."
+msgstr "The booking could not be confirmed. Please try again."
+
+msgid "The selected appointment has been passed to Business Assistant."
+msgstr "The selected appointment has been passed to Business Assistant."
+
+msgid "Please select a date within the available range."
+msgstr "Please select a date within the available range."
+
+msgid "Availability could not be loaded."
+msgstr "Availability could not be loaded."
+
+msgid "The booking could not be confirmed."
+msgstr "The booking could not be confirmed."
+
+msgid "WhatsApp number including country code"
+msgstr "WhatsApp number including country code"
+
+msgid "Loading availability …"
+msgstr "Loading availability …"
+
+msgid " · Booking unavailable"
+msgstr " · Booking unavailable"
+
+msgid "Request in-person appointment"
+msgstr "Request in-person appointment"
+
+msgid "no time slots"
+msgstr "no time slots"
+
+msgid "No time slots"
+msgstr "No time slots"
+
+msgid "Email address"
+msgstr "Email address"
+
+msgid "Phone number"
+msgstr "Phone number"
+
+msgid " · Booked"
+msgstr " · Booked"
+
+msgid " · Available"
+msgstr " · Available"
+
+msgid "Booked"
+msgstr "Booked"
+
+msgid " available"
+msgstr " available"
+
+msgid "Mon"
+msgstr "Mon"
+
+msgid "Tue"
+msgstr "Tue"
+
+msgid "Wed"
+msgstr "Wed"
+
+msgid "Thu"
+msgstr "Thu"
+
+msgid "Fri"
+msgstr "Fri"
+
+msgid "Sat"
+msgstr "Sat"
+
+msgid "Sun"
+msgstr "Sun"
+
+msgid "minutes"
+msgstr "minutes"
+
+msgid "\nPlease reply with the number of your chosen appointment. Available durations in minutes: "
+msgstr "\nPlease reply with the number of your chosen appointment. Available durations in minutes: "
+
+msgid "\nPlease enter your phone number for any questions."
+msgstr "\nPlease enter your phone number for any questions."
+
+msgid "\nType “Department:” followed by the desired name. Choices: "
+msgstr "\nType “Department:” followed by the desired name. Choices: "
+
+msgid " minutes). Information about the processing of your data is in the linked privacy policy. Please enter your name, for example “Name: Jane Doe”."
+msgstr " minutes). Information about the processing of your data is in the linked privacy policy. Please enter your name, for example “Name: Jane Doe”."
+
+msgid "These appointments are available (%d minutes each):\n"
+msgstr "These appointments are available (%d minutes each):\n"
+
+msgid " hour"
+msgstr " hour"
+
+msgid " hours"
+msgstr " hours"
+
+msgid "Team user"
+msgstr "Team user"
+
+msgid "Label"
+msgstr "Label"
+
+msgid "SBS Calendar"
+msgstr "SBS Calendar"

@@ -8,7 +8,7 @@ if (!class_exists('SBS_Staff_Access', false)) {
    add_action('init',array(__CLASS__,'install'),30);
   }
   static function can($cap) { return current_user_can('manage_options') || current_user_can($cap); }
-  static function require_cap($cap) { if(!self::can($cap)) wp_die('Für diese SBS-Aktion fehlt die Berechtigung.', '', array('response'=>403)); }
+  static function require_cap($cap) { if(!self::can($cap)) wp_die(__('You do not have permission for this SBS action.', 'sbs-kalender-assistent'), '', array('response'=>403)); }
   static function install() {
    foreach(self::$groups as $key=>$config) {
     $option='sbs_staff_caps_v1_'.$key;if(get_option($option))continue;

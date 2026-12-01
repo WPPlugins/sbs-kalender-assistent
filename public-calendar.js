@@ -1,12 +1,14 @@
 (function () {
     'use strict';
 
+    const messages = window.sbsCalendarMessages || {};
+    const t = text => messages[text] === undefined ? text : messages[text];
     const dayMs = 86400000;
     const toDate = value => new Date(value + 'T00:00:00Z');
     const iso = value => value.toISOString().slice(0, 10);
     const offset = (value, days) => new Date(value.getTime() + days * dayMs);
     const weekday = value => (value.getUTCDay() + 6) % 7;
-    const format = (value, options) => new Intl.DateTimeFormat('de-AT', {...options, timeZone: 'UTC'}).format(value);
+    const format = (value, options) => new Intl.DateTimeFormat(messages.locale || 'en-GB', {...options, timeZone: 'UTC'}).format(value);
 
     function init(root) {
         const date = root.querySelector('.sbs-cal-date');
@@ -54,10 +56,10 @@
             contact.required = Boolean(type);
             contact.type = type === 'video' ? 'email' : 'tel';
             contact.autocomplete = contact.type;
-            field.querySelector('span').textContent = type === 'video' ? 'E-Mail-Adresse' : whatsapp ? 'WhatsApp-Nummer mit Ländervorwahl' : 'Telefonnummer';
+            field.querySelector('span').textContent = type === 'video' ? t("E-Mail-Adresse") : whatsapp ? t("WhatsApp-Nummer mit Ländervorwahl") : t("Telefonnummer");
             form.querySelector('.sbs-cal-onsite').hidden = type !== 'onsite';
             updateReminder();
-            form.querySelector('[type="submit"]').textContent = type === 'onsite' && root.dataset.onsiteFixed !== '1' ? 'Vor-Ort-Termin anfragen' : 'Termin verbindlich buchen';
+            form.querySelector('[type="submit"]').textContent = type === 'onsite' && root.dataset.onsiteFixed !== '1' ? t("Vor-Ort-Termin anfragen") : t("Termin verbindlich buchen");
         }
 
         function clearSelection() {
@@ -73,8 +75,7 @@
             if (booking || !form) return;
             clearSelection();
             const length = Number(duration.value);
-            const [year, month, day] = dateValue.split('-');
-            const label = day + '.' + month + '.' + year + ', ' + slot.time + ' Uhr (' + length + ' Minuten)';
+            const label = format(toDate(dateValue), {dateStyle: 'medium'}) + ', ' + slot.time + ' (' + length + ' ' + t('Minuten') + ')';
             const widget = document.querySelector('.sbs-ba-shell[data-calendar-chat="1"]');
             if (widget && widget.dataset.staffMode !== 'human'
                 && (widget.dataset.calendarDurations === '1' || [30, 60].includes(length))
@@ -83,7 +84,7 @@
                     cancelable: true, detail: {start: slot.start, duration: length, label, department: department.value, employee: employee.value}
                 });
                 if (!widget.dispatchEvent(handoff)) {
-                    status.textContent = 'Der gewählte Termin wurde an den Business Assistant übergeben.';
+                    status.textContent = t("Der gewählte Termin wurde an den Business Assistant übergeben.");
                     return;
                 }
             }
@@ -136,7 +137,7 @@
             const grid = document.createElement('div');
             grid.className = 'sbs-cal-grid sbs-cal-' + view.value;
             if (monthly) {
-                ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].forEach(name => {
+                [t("Mo"), t("Di"), t("Mi"), t("Do"), t("Fr"), t("Sa"), t("So")].forEach(name => {
                     const header = document.createElement('strong');
                     header.textContent = name;
                     grid.appendChild(header);
@@ -147,7 +148,8 @@
             weekend.className = 'sbs-cal-weekend';
             for (let day = first; day <= last; day = offset(day, 1)) {
                 const key = iso(day);
-                const entries = data[key] || [];
+                const holiday = (data._holidays || {})[key] || '';
+                const entries = holiday ? [] : (data[key] || []);
                 const inRange = key >= date.min && key <= date.max;
                 const cell = document.createElement(monthly && inRange ? 'button' : 'div');
                 cell.className = 'sbs-cal-cell';
@@ -159,18 +161,24 @@
                 const title = document.createElement('strong');
                 title.textContent = monthly ? String(day.getUTCDate()) : format(day, {weekday: 'short', day: 'numeric', month: 'numeric'});
                 cell.appendChild(title);
-                if (monthly) {
+                if (holiday) {
+                    cell.classList.add('sbs-cal-holiday');
+                    const label = document.createElement('span');
+                    label.className = 'sbs-cal-holiday-label';
+                    label.textContent = holiday + t(" · Keine Buchung möglich");
+                    cell.appendChild(label);
+                } else if (monthly) {
                     const free = entries.filter(slot => slot.free).length;
                     const summary = document.createElement('span');
-                    summary.textContent = free ? free + ' frei' : entries.length ? 'Belegt' : '–';
+                    summary.textContent = free ? free + t(" frei") : entries.length ? t("Belegt") : '–';
                     cell.classList.add(free ? 'sbs-cal-available' : entries.length ? 'sbs-cal-full' : 'sbs-cal-empty');
                     cell.appendChild(summary);
-                    cell.setAttribute('aria-label', format(day, {dateStyle: 'full'}) + ', ' + (entries.length ? summary.textContent : 'keine Zeitfenster'));
+                    cell.setAttribute('aria-label', format(day, {dateStyle: 'full'}) + ', ' + (entries.length ? summary.textContent : t("keine Zeitfenster")));
                 } else {
                     entries.forEach(slot => {
                         const item = document.createElement(slot.free && form ? 'button' : 'span');
                         item.className = slot.free ? 'sbs-cal-free' : 'sbs-cal-busy';
-                        item.textContent = slot.time + (slot.free ? ' · Frei' : ' · Belegt');
+                        item.textContent = slot.time + (slot.free ? t(" · Frei") : t(" · Belegt"));
                         if (slot.free && form) {
                             item.type = 'button';
                             item.addEventListener('click', () => choose(slot, key));
@@ -179,7 +187,7 @@
                     });
                     if (!entries.length) {
                         const empty = document.createElement('span');
-                        empty.textContent = weekly ? '–' : 'Keine Zeitfenster';
+                        empty.textContent = weekly ? '–' : t("Keine Zeitfenster");
                         cell.appendChild(empty);
                     }
                 }
@@ -194,9 +202,9 @@
             clearSelection();
             slots.replaceChildren();
             const id = ++refreshId;
-            status.textContent = message || 'Verfügbarkeit wird geladen …';
+            status.textContent = message || t("Verfügbarkeit wird geladen …");
             if (!date.value || !date.checkValidity()) {
-                status.textContent = 'Bitte wählen Sie ein Datum im verfügbaren Zeitraum.';
+                status.textContent = t("Bitte wählen Sie ein Datum im verfügbaren Zeitraum.");
                 return;
             }
             const [first, last] = bounds();
@@ -222,7 +230,7 @@
                 status.textContent = message || '';
                 render(first, last, data);
             } catch (_) {
-                if (id === refreshId) status.textContent = 'Die Verfügbarkeit konnte nicht geladen werden.';
+                if (id === refreshId) status.textContent = t("Die Verfügbarkeit konnte nicht geladen werden.");
             }
         }
 
@@ -269,9 +277,9 @@
                     });
                     const result = await response.json();
                     if (response.ok || response.status === 409) await refresh(result.message);
-                    else status.textContent = result.message || 'Die Buchung konnte nicht bestätigt werden.';
+                    else status.textContent = result.message || t("Die Buchung konnte nicht bestätigt werden.");
                 } catch (_) {
-                    status.textContent = 'Die Buchung konnte nicht bestätigt werden. Bitte versuchen Sie es erneut.';
+                    status.textContent = t("Die Buchung konnte nicht bestätigt werden. Bitte versuchen Sie es erneut.");
                 } finally {
                     booking = false;
                     controls.forEach(control => { control.disabled = false; });

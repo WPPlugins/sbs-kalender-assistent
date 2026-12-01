@@ -15,7 +15,7 @@ final class SBSKAAS_Reminders {
 
     static function label() {
         $hours = self::hours();
-        return 'Ich möchte ' . $hours . ($hours === 1 ? ' Stunde' : ' Stunden') . ' vor meinem Termin eine Erinnerung per E-Mail erhalten.';
+        return __('I would like to receive a reminder by email ', 'sbs-kalender-assistent') . $hours . ($hours === 1 ? __(' hour', 'sbs-kalender-assistent') : __(' hours', 'sbs-kalender-assistent')) . __(' before my appointment.', 'sbs-kalender-assistent');
     }
 
     static function prepare($input, $start) {
@@ -34,11 +34,11 @@ final class SBSKAAS_Reminders {
     }
 
     static function save() {
-        if (!current_user_can('manage_options')) wp_die('Nicht berechtigt.');
+        if (!current_user_can('manage_options')) wp_die(__('Permission denied.', 'sbs-kalender-assistent'));
         check_admin_referer('sbskaas_reminders');
         $hours = sanitize_text_field(wp_unslash($_POST['reminder_hours'] ?? ''));
         if (!preg_match('/^[1-9][0-9]{0,2}$/D', $hours) || (int)$hours > 168) {
-            wp_die('Bitte geben Sie eine ganze Stundenzahl zwischen 1 und 168 ein.');
+            wp_die(__('Please enter a whole number of hours between 1 and 168.', 'sbs-kalender-assistent'));
         }
         update_option('sbskaas_reminder_hours', (int)$hours, false);
         wp_safe_redirect(SBSKAAS_Kalender::url());
@@ -46,18 +46,18 @@ final class SBSKAAS_Reminders {
     }
 
     static function fields() {
-        echo '<h2>Freiwillige E-Mail-Erinnerung</h2><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
+        echo '<h2>' . esc_html__('Optional email reminder', 'sbs-kalender-assistent') . '</h2><form method="post" action="' . esc_url(admin_url('admin-post.php')) . '">';
         echo '<input type="hidden" name="action" value="sbskaas_reminders">';
         wp_nonce_field('sbskaas_reminders');
-        echo '<p><label>Erinnerung <input type="number" name="reminder_hours" min="1" max="168" step="1" required value="' . esc_attr(self::hours()) . '"> Stunden vor dem Termin anbieten</label></p>';
-        echo '<p>Kunden wählen die Erinnerung bei jeder Buchung selbst. Das Kontrollkästchen ist nicht vorausgewählt. Eine E-Mail-Adresse ist nur für die gewählte Erinnerung zusätzlich erforderlich. Kurzfristige Buchungen bleiben ohne Erinnerung möglich.</p>';
-        echo '<p>Die Einstellung gilt für neue Buchungen. Bereits gewählte Erinnerungszeitpunkte bleiben erhalten. Der Versand verwendet WordPress und Ihre bestehende E-Mail-Konfiguration. Für pünktliche Erinnerungen sollte der Hoster WP-Cron regelmäßig aufrufen.</p>';
-        submit_button('Erinnerungseinstellung speichern');
+        echo '<p><label>' . esc_html__('Reminder', 'sbs-kalender-assistent') . ' ' . '<input type="number" name="reminder_hours" min="1" max="168" step="1" required value="' . esc_attr(self::hours()) . '"> ' . esc_html__('Hours before the appointment', 'sbs-kalender-assistent') . '</label></p>';
+        echo '<p>' . esc_html__('Customers choose whether they want a reminder for each booking. The checkbox is not preselected. An additional email address is required only for a requested reminder. Short-notice bookings remain possible without a reminder.', 'sbs-kalender-assistent') . '</p>';
+        echo '<p>' . esc_html__('This setting applies to new bookings. Existing reminder times remain unchanged. Sending uses WordPress and your existing mail configuration. Your host should invoke WP-Cron regularly for timely reminders.', 'sbs-kalender-assistent') . '</p>';
+        submit_button(__('Save reminder setting', 'sbs-kalender-assistent'));
         echo '</form>';
     }
 
     static function schedules($schedules) {
-        $schedules[self::INTERVAL] = ['interval'=>5 * MINUTE_IN_SECONDS, 'display'=>'SBS Kalender: alle fünf Minuten'];
+        $schedules[self::INTERVAL] = ['interval'=>5 * MINUTE_IN_SECONDS, 'display'=>__('SBS Calendar: every five minutes', 'sbs-kalender-assistent')];
         return $schedules;
     }
 
@@ -66,10 +66,10 @@ final class SBSKAAS_Reminders {
     }
 
     static function status($booking) {
-        $labels = ['pending'=>'Geplant', 'sending'=>'Versand gestartet – Status prüfen', 'sent'=>'An Mailversand übergeben', 'failed'=>'Versand fehlgeschlagen'];
-        if (empty($booking->reminder_consent_at)) return 'Nicht gewünscht';
-        if (($booking->reminder_status ?? '') === 'pending' && (int)$booking->starts <= time()) return 'Termin bereits begonnen – nicht versendet';
-        return $labels[$booking->reminder_status ?? ''] ?? 'Nicht gewünscht';
+        $labels = ['pending'=>__('Scheduled', 'sbs-kalender-assistent'), 'sending'=>__('Sending started – check status', 'sbs-kalender-assistent'), 'sent'=>__('Submitted to mail service', 'sbs-kalender-assistent'), 'failed'=>__('Sending failed', 'sbs-kalender-assistent')];
+        if (empty($booking->reminder_consent_at)) return __('Not requested', 'sbs-kalender-assistent');
+        if (($booking->reminder_status ?? '') === 'pending' && (int)$booking->starts <= time()) return __('Appointment already started – not sent', 'sbs-kalender-assistent');
+        return $labels[$booking->reminder_status ?? ''] ?? __('Not requested', 'sbs-kalender-assistent');
     }
 
     static function chat_start($key, $state) {
@@ -82,17 +82,17 @@ final class SBSKAAS_Reminders {
     }
 
     static function chat_question() {
-        return 'Möchten Sie ' . self::hours() . ' Stunden vor Ihrem Termin eine Erinnerung per E-Mail erhalten? Antworten Sie mit „Ja“ oder „Nein“. Die Buchung ist auch ohne Erinnerung möglich.';
+        return __('Would you like to receive a reminder by email ', 'sbs-kalender-assistent') . self::hours() . __(' hours before your appointment? Reply “Yes” or “No”. Booking without a reminder is also possible.', 'sbs-kalender-assistent');
     }
 
     static function chat_step($key, $state, $message) {
         if (!self::available($state['choice']['start'])) return self::chat_start($key, $state);
         $answer = mb_strtolower(trim($message));
-        if ($answer === 'nein') {
+        if (in_array($answer, ['nein', 'no'], true)) {
             $state['reminder'] = [];
             $state['reminder_done'] = true;
         } elseif (($state['reminder_stage'] ?? 'choice') === 'choice') {
-            if ($answer !== 'ja') return self::chat_question();
+            if (!in_array($answer, ['ja', 'yes'], true)) return self::chat_question();
             $state['reminder_stage'] = 'email';
             if ($state['type'] === 'video' && is_email($state['contact'])) {
                 $state['reminder'] = ['opt_in'=>true, 'email'=>$state['contact'], 'hours'=>$state['reminder_hours'] ?? self::hours()];
@@ -100,13 +100,13 @@ final class SBSKAAS_Reminders {
             }
         } else {
             $email = trim($message);
-            if (strlen($email) > 190 || !is_email($email)) return 'Bitte geben Sie eine gültige E-Mail-Adresse für die gewünschte Erinnerung ein oder schreiben Sie „Nein“, um ohne Erinnerung fortzufahren.';
+            if (strlen($email) > 190 || !is_email($email)) return __('Please enter a valid email address for the requested reminder or type “No” to continue without a reminder.', 'sbs-kalender-assistent');
             $state['reminder'] = ['opt_in'=>true, 'email'=>$email, 'hours'=>$state['reminder_hours'] ?? self::hours()];
             $state['reminder_done'] = true;
         }
         set_transient($key, $state, 15 * MINUTE_IN_SECONDS);
         return !empty($state['reminder_done']) ? SBSKAAS_Kalender::confirmation_prompt($state)
-            : 'Bitte geben Sie Ihre E-Mail-Adresse für die gewünschte Erinnerung ein. Mit „Nein“ können Sie ohne Erinnerung fortfahren.';
+            : __('Please enter your email address for the requested reminder. Type “No” to continue without a reminder.', 'sbs-kalender-assistent');
     }
 
     static function run() {
@@ -115,8 +115,8 @@ final class SBSKAAS_Reminders {
         $table = SBSKAAS_Kalender::table();
         $now = time();
         $ids = $wpdb->get_col($wpdb->prepare(
-            "SELECT id FROM %i WHERE cancelled=0 AND reminder_consent_at>0 AND reminder_status=%s
-            AND reminder_at<=%d AND reminder_retry_at<=%d AND starts>%d ORDER BY reminder_at LIMIT 50",
+            'SELECT id FROM %i WHERE cancelled=0 AND reminder_consent_at>0 AND reminder_status=%s
+            AND reminder_at<=%d AND reminder_retry_at<=%d AND starts>%d ORDER BY reminder_at LIMIT 50',
             $table, 'pending', $now, $now, $now
         ));
         foreach ($ids as $id) self::send((int)$id);
@@ -134,8 +134,8 @@ final class SBSKAAS_Reminders {
         try {
             $now = time();
             $booking = $wpdb->get_row($wpdb->prepare(
-                "SELECT * FROM %i WHERE id=%d AND cancelled=0 AND reminder_consent_at>0 AND reminder_status=%s
-                AND reminder_at<=%d AND reminder_retry_at<=%d AND starts>%d",
+                'SELECT * FROM %i WHERE id=%d AND cancelled=0 AND reminder_consent_at>0 AND reminder_status=%s
+                AND reminder_at<=%d AND reminder_retry_at<=%d AND starts>%d',
                 $table, $id, 'pending', $now, $now, $now
             ));
             if (!$booking || !is_email($booking->reminder_email)) return;
@@ -146,20 +146,20 @@ final class SBSKAAS_Reminders {
             if ($claimed !== 1) return;
             $site = wp_specialchars_decode(get_bloginfo('name'), ENT_QUOTES);
             $lines = [
-                'Guten Tag ' . $booking->visitor . ',', '',
-                'Sie haben bei der Buchung um diese Terminerinnerung gebeten.', '',
-                'Termin bei: ' . $site,
-                'Zeitpunkt: ' . SBSKAAS_Kalender::label((int)$booking->starts),
-                'Dauer: ' . (int)(($booking->ends - $booking->starts) / 60) . ' Minuten',
-                'Terminart: ' . SBSKAAS_Kalender::type_label($booking->appointment_type),
+                __('Hello ', 'sbs-kalender-assistent') . $booking->visitor . ',', '',
+                __('You requested this appointment reminder when booking.', 'sbs-kalender-assistent'), '',
+                __('Appointment with: ', 'sbs-kalender-assistent') . $site,
+                __('Date and time: ', 'sbs-kalender-assistent') . SBSKAAS_Kalender::label((int)$booking->starts),
+                __('Duration: ', 'sbs-kalender-assistent') . (int)(($booking->ends - $booking->starts) / 60) . __(' minutes', 'sbs-kalender-assistent'),
+                __('Appointment type: ', 'sbs-kalender-assistent') . SBSKAAS_Kalender::type_label($booking->appointment_type),
             ];
             if ($booking->appointment_type === 'onsite' && !empty($booking->reminder_location)) {
-                $lines[] = 'Standort: ' . $booking->reminder_location;
+                $lines[] = __('Location: ', 'sbs-kalender-assistent') . $booking->reminder_location;
             }
             $lines[] = '';
-            $lines[] = 'Freundliche Grüße';
+            $lines[] = __('Kind regards', 'sbs-kalender-assistent');
             $lines[] = $site;
-            $sent = wp_mail($booking->reminder_email, 'Erinnerung an Ihren Termin – ' . $site, implode("\n", $lines));
+            $sent = wp_mail($booking->reminder_email, __('Appointment reminder – ', 'sbs-kalender-assistent') . $site, implode("\n", $lines));
             $status = $sent ? 'sent' : ($attempt < 3 ? 'pending' : 'failed');
             $wpdb->update($table, ['reminder_status'=>$status, 'reminder_sent_at'=>$sent ? time() : 0,
                 'reminder_retry_at'=>$sent ? 0 : time() + 15 * MINUTE_IN_SECONDS], ['id'=>$id], ['%s','%d','%d'], ['%d']);
